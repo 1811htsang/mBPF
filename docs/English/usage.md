@@ -1,17 +1,17 @@
-# ccbpf User Manual
+# ccbpf[mBPF] User Manual
 
 ccbpf consists of two major components: the **compiler** and the **virtual machine (VM)**.
 
 The recommended usage pattern is: run the compiler on a resource‑rich node, send the compiled program to target nodes, and let the target nodes execute the program using the VM.
 
-# ccbpf C Subset Specification
+## ccbpf C Subset Specification
 
 ccbpf uses a restricted subset of the C language as its source language.
  This subset is designed specifically for **safe, verifiable, and predictable kernel hook programs**, with syntax strictly defined by the compiler frontend.
 
 This specification describes all syntax features supported by ccbpf.
 
-# Design Goals
+## Design Goals
 
 The ccbpf C subset is designed to be:
 
@@ -21,7 +21,7 @@ The ccbpf C subset is designed to be:
 - **Safe**: ctx access is strictly constrained
 - **Portable**: suitable for MCU environments
 
-# 1. Program Structure
+## Program Structure
 
 A ccbpf program must contain **exactly one** entry function:
 
@@ -40,15 +40,15 @@ Requirements:
 - No other function definitions are allowed
 - Recursion, function pointers, and variadic arguments are not supported
 
-# 2. Type System
+## Type System
 
 ccbpf supports the following types.
 
-## 2.1 Basic Types
+### Basic Types
 
 Since the VM currently does not support signed arithmetic, `unsigned int` and `int` behave identically. Signedness is reserved for future extension.
 
-### **Integer Semantics (Important)**
+#### Integer Semantics (Important)
 
 ccbpf VM is based on classic BPF, so all arithmetic and comparisons use **unsigned semantics**:
 
@@ -70,7 +70,7 @@ ccbpf VM is based on classic BPF, so all arithmetic and comparisons use **unsign
 | `unsigned short` | 2     | unsigned  |
 | `unsigned char`  | 1     | unsigned  |
 
-## 2.2 Pointer Types
+### Pointer Types
 
 Pointers of any depth are supported:
 
@@ -86,7 +86,7 @@ Restrictions:
 - Dereference (`*p`) is not supported
 - Pointers are mainly used for **ctx‑derived struct pointers**
 
-## 2.3 Arrays
+### Arrays
 
 ```c
 int a[10];
@@ -99,7 +99,7 @@ Rules:
 - `a[i]` is supported
 - Multidimensional arrays are not supported
 
-## 2.4 Struct Types
+### Struct Types
 
 Struct definitions are supported:
 
@@ -122,7 +122,7 @@ Not supported:
 - Struct assignment
 - Struct as a local variable (only pointers allowed)
 
-## 2.5 Struct Pointers
+### Struct Pointers
 
 Supported:
 
@@ -137,11 +137,11 @@ But only when derived from:
 (struct T *)&ctx[offset]
 ```
 
-# 3. ctx Access Model (Core)
+## ctx Access Model (Core)
 
 The core semantic of ccbpf is **ctx access**.
 
-## 3.1 ctx Array Access
+### ctx Array Access
 
 ```c
 ctx[0]
@@ -153,7 +153,7 @@ Rules:
 - Index must be a compile‑time constant
 - Only used to derive struct pointers
 
-## 3.2 ctx -> struct Pointer
+### ctx -> struct Pointer
 
 ```c
 struct udp_hdr *uh = (struct udp_hdr *)&ctx[0];
@@ -165,7 +165,7 @@ The compiler will:
 - Record the base offset
 - Allow `uh->field` access
 
-## 3.3 ctx Field Access
+### ctx Field Access
 
 ```c
 x = uh->sport;
@@ -173,41 +173,41 @@ x = uh->sport;
 
 The compiler lowers this to:
 
-```
+```text
 ctx_load(offset + field_offset)
 ```
 
-# 4. Expression Support
+## Expression Support
 
 ccbpf supports the following expressions:
 
-## 4.1 Arithmetic Expressions
+### Arithmetic Expressions
 
-```
+```text
 +   -   *   /   %
 ```
 
-## 4.2 Comparison Expressions
+### Comparison Expressions
 
-```
+```text
 <   <=   >   >=   ==   !=
 ```
 
-## 4.3 Logical Expressions
+### Logical Expressions
 
-```
+```text
 &&   ||
 ```
 
-## 4.4 Bitwise Operations
+### Bitwise Operations
 
-```
+```text
 &   |
 ```
 
-## 4.5 Unary Operations
+### Unary Operations
 
-```
+```text
 -   !   &ctx[CONST]
 ```
 
@@ -216,29 +216,29 @@ Restrictions:
 - `&expr` is only allowed for `&ctx[constant]`
 - General address‑of operations are not supported
 
-# 5. Statement Support
+## Statement Support
 
-## 5.1 Assignment
+### Assignment
 
 ```c
 x = y;
 arr[i] = v;
 ```
 
-## 5.2 return
+### return
 
 ```c
 return x + y;
 ```
 
-## 5.3 if / else
+### if / else
 
 ```c
 if (cond) { ... }
 else { ... }
 ```
 
-## 5.4 Code Blocks
+### Code Blocks
 
 ```c
 {
@@ -246,24 +246,24 @@ else { ... }
 }
 ```
 
-## 5.5 Empty Statement
+### Empty Statement
 
 ```c
 ;
 ```
 
-# 6. Native Functions (User‑Registered)
+## Native Functions (User‑Registered)
 
 ccbpf allows **users to register their own callable functions**.
  The compiler treats them purely as “symbol + argument count”, while the VM provides the actual implementation.
 
 Native functions form a **user‑defined ABI**.
 
-# 6.1 How Native Functions Work (Important)
+## How Native Functions Work (Important)
 
 The entire mechanism consists of two parts:
 
-## (1) Compiler Side: Declaring a Native Function
+### Compiler Side: Declaring a Native Function
 
 You tell the compiler:
 
@@ -286,7 +286,7 @@ What the compiler does:
 - Emits `NATIVE_CALL func_id=3 argc=1` in the IR
 - **Does not care about the implementation**
 
-## (2) VM Side: Implementing the Native Function
+### VM Side: Implementing the Native Function
 
 You must write a wrapper:
 
@@ -315,11 +315,11 @@ The VM is responsible for:
 - Calling the wrapper
 - Returning the result
 
-# 6.2 Argument Passing Mechanism
+## Argument Passing Mechanism
 
 ccbpf always uses **four argument slots**:
 
-```
+```text
 a0, a1, a2, a3
 ```
 
@@ -331,7 +331,7 @@ map_update(mapid, key, value)
 
 The compiler generates:
 
-```
+```text
 a0 = mapid
 a1 = key
 a2 = value
@@ -345,7 +345,7 @@ native_map_update(p, a0, a1, a2, a3);
 
 **Unused arguments are always zero.**
 
-# 6.3 String Mechanism
+## String Mechanism
 
 String literal:
 
@@ -355,7 +355,7 @@ print_str("hello");
 
 The compiler places `"hello"` into the **string pool**, and replaces it with a string ID:
 
-```
+```text
 print_str(0);   // 0 is the ID of "hello"
 ```
 
@@ -381,7 +381,7 @@ Meaning:
 - **`a0` is the string ID**
 - **`p->strings[a0]` is the actual string**
 
-# 6.4 Map Mechanism
+## Map Mechanism
 
 Maps are simple key‑value stores.
 
@@ -416,7 +416,7 @@ Characteristics:
 - Complex types are not supported
 - Deletion is not supported (use value=0 as a workaround)
 
-# 6.5 Example: Writing a Native Function
+## Example: Writing a Native Function
 
 Suppose you want to add:
 
@@ -424,13 +424,13 @@ Suppose you want to add:
 add(a, b)
 ```
 
-## Compiler Side
+### Compiler Side
 
 ```c
 native_decl_register("add", 10, 2);
 ```
 
-## VM Side
+### VM Side
 
 ```c
 uint32_t native_add(struct ccbpf_program *p,
@@ -445,7 +445,7 @@ uint32_t native_add(struct ccbpf_program *p,
 native_register(10, 2, native_add);
 ```
 
-## User C Program
+### User C Program
 
 ```c
 int hook(void *ctx)
@@ -454,7 +454,7 @@ int hook(void *ctx)
 }
 ```
 
-# 6.6 Default Native Functions in the Demo
+## Default Native Functions in the Demo
 
 | Name       | func_id | Args | Description                    |
 | ---------- | ------- | ---- | ------------------------------ |
@@ -468,30 +468,30 @@ int hook(void *ctx)
 
 These are only defaults—users may extend freely.
 
-# 7. Constant Support
+## Constant Support
 
-## 7.1 Integer Constants
+### Integer Constants
 
-```
+```text
 123
 0
 42
 ```
 
-## 7.2 Boolean Constants
+### Boolean Constants
 
-```
+```text
 true
 false
 ```
 
-## 7.3 String Constants
+### String Constants
 
-```
+```text
 "hello"
 ```
 
-# Unsupported Syntax
+## Unsupported Syntax
 
 The following constructs are **explicitly unsupported** because they are not implemented in `parser.c`:
 
@@ -510,7 +510,7 @@ The following constructs are **explicitly unsupported** because they are not imp
 | Multidimensional arrays | Unnecessary              |
 | Floating point          | Unnecessary              |
 
-# Example Program
+## Example Program
 
 ```c
 struct udp_hdr {
@@ -639,7 +639,7 @@ int hook(void *ctx)
 }
 ```
 
-# Printing Capabilities
+## Printing Capabilities
 
 The `print` facility only supports two operations:
 
@@ -677,7 +677,7 @@ int hook(void *ctx)
 }
 ```
 
-# Compiling C Source Code into a `.ccbpf` Program
+## Compiling C Source Code into a `.ccbpf` Program
 
 The full compilation pipeline of ccbpf is:
 
@@ -718,11 +718,7 @@ compiler_init(16, (4*1024), (2*1024));
 lexer_set_input_buffer(src, strlen(src));
 ```
 
-- ```
-  compiler_init()
-  ```
-
-   initializes memory pools for the frontend, IR, and backend.
+- `compiler_init()` initializes memory pools for the frontend, IR, and backend.
 
   - `16` is the maximum memory block size (2^15).
   - The second argument configures the frontend memory pool.
@@ -860,7 +856,7 @@ int main(void)
 }
 ```
 
-# VM Usage
+## VM Usage
 
 The ccbpf virtual machine provides the following runtime capabilities:
 
@@ -894,7 +890,7 @@ struct ccbpf_program {
 };
 ```
 
-# API Overview
+## API Overview
 
 | API                        | Description                             |
 | -------------------------- | --------------------------------------- |
@@ -908,29 +904,27 @@ struct ccbpf_program {
 
 Below is a detailed explanation of each API.
 
-# ccbpf_load_from_memory()
+### ccbpf_load_from_memory()
 
 ```c
 struct ccbpf_program *ccbpf_load_from_memory(const uint8_t *image, size_t len);
 ```
 
-### **Description**
+Description: Loads a `.ccbpf` program from an in‑memory image. The instructions and strings are copied, so `image` may be freed after the call. Release the result with `ccbpf_unload()`.
 
-Loads a `.ccbpf` program from an in‑memory image.
+Parameters:
 
-### **Parameters**
+| Name    | Type              | Description         |
+| ------- | ----------------- | ------------------- |
+| `image` | `const uint8_t *` | The `.ccbpf` image  |
+| `len`   | `size_t`          | Length of the image |
 
-| Name    | Type        | Description         |
-| ------- | ----------- | ------------------- |
-| `image` | `uint8_t *` | The `.ccbpf` image  |
-| `len`   | `size_t`    | Length of the image |
-
-### **Return Value**
+Return Value
 
 - On success: a pointer to `struct ccbpf_program`
-- On failure: `NULL`
+- On failure: `NULL`, for example when the magic number is wrong, the image is truncated, or the bytecode fails validation
 
-### **Example**
+Example:
 
 ```c
 uint8_t *image = ...; // Read from file or network
@@ -942,28 +936,35 @@ if (!p) {
 }
 ```
 
-# ccbpf_unload()
+### ccbpf_unload()
 
 ```c
 void ccbpf_unload(struct ccbpf_program *p);
 ```
 
-### **Description**
+Description: Frees the program's instructions, its string pool, and the program structure itself. Passing `NULL` does nothing.
 
-Frees all resources associated with a program:
-
-- Instruction memory
-- String pool
-- Maps
-- Program structure itself
-
-### **Parameters**
+Parameters:
 
 | Name | Type                     | Description       |
 | ---- | ------------------------ | ----------------- |
 | `p`  | `struct ccbpf_program *` | Program to unload |
 
-# ccbpf_run_frame()
+Return Value
+
+- None
+
+Example:
+
+```c
+struct ccbpf_program *p = ccbpf_load_from_memory(image, len);
+if (p) {
+    ccbpf_run_frame(p, frame, sizeof(frame));
+    ccbpf_unload(p);
+}
+```
+
+### ccbpf_run_frame()
 
 ```c
 uint32_t ccbpf_run_frame(struct ccbpf_program *prog,
@@ -971,23 +972,22 @@ uint32_t ccbpf_run_frame(struct ccbpf_program *prog,
                          size_t frame_size);
 ```
 
-### **Description**
+Description: Runs the program's entry point with `frame` as its context until the program finishes. `frame_size` is used as both the wire length and the buffer length.
 
-Executes the program’s entry point with the given frame (ctx).
+Parameters:
 
-### **Parameters**
+| Name         | Type                     | Description            |
+| ------------ | ------------------------ | ---------------------- |
+| `prog`       | `struct ccbpf_program *` | Loaded program         |
+| `frame`      | `void *`                 | Context data           |
+| `frame_size` | `size_t`                 | Size context in bytes  |
 
-| Name         | Type                     | Description    |
-| ------------ | ------------------------ | -------------- |
-| `prog`       | `struct ccbpf_program *` | Loaded program |
-| `frame`      | `void *`                 | Context data   |
-| `frame_size` | `size_t`                 | Size of ctx    |
+Return Value
 
-### **Return Value**
+- The program's 32‑bit return value
+- `0` if the VM reports an error, which cannot be told apart from a program that returns `0`
 
-- The program’s 32‑bit return value
-
-### **Example**
+Example:
 
 ```c
 uint8_t frame[64];
@@ -997,77 +997,95 @@ uint32_t ret = ccbpf_run_frame(p, frame, sizeof(frame));
 printf("hook returned %u\n", ret);
 ```
 
-# hook_attach()
+### hook_attach()
 
 ```c
 int hook_attach(const char *hook_name, uint8_t *image, size_t len);
 ```
 
-### **Description**
+Description: Loads a `.ccbpf` image and attaches the resulting program to a hook. The hook must be registered with `hook_register()` first. The image is copied during loading, so it may be freed after the call.
 
-Attaches a `.ccbpf` program to a hook.
-
-### **Parameters**
+Parameters:
 
 | Name        | Type           | Description            |
 | ----------- | -------------- | ---------------------- |
-| `hook_name` | `const char *` | Name of the hook       |
+| `hook_name` | `const char *` | Name of a registered hook |
 | `image`     | `uint8_t *`    | `.ccbpf` program image |
 | `len`       | `size_t`       | Length of the image    |
 
-### **Return Value**
+Return Value
 
 - `0` on success
-- `<0` on failure
+- `-1` if the hook is not registered or the image fails to load
 
-### **Notes**
+Notes:
 
-- A hook may have multiple programs attached
-- Programs are executed in linked‑list order
+- A hook may have multiple programs attached.
+- A newly attached program is inserted at the front of the list, so it runs before programs attached earlier.
 
-# hook_detach()
+### hook_detach()
 
 ```c
 int hook_detach(const char *hook_name);
 ```
 
-### **Description**
+Description: Detaches and unloads **all** programs attached to a hook.
 
-Detaches **all** programs from a hook.
+Parameters:
 
-### **Return Value**
+| Name        | Type           | Description          |
+| ----------- | -------------- | -------------------- |
+| `hook_name` | `const char *` | Name of the hook     |
+
+Return Value
 
 - `0` on success
-- `<0` on failure
+- `-1` if the hook is not registered
 
-# hook_run()
+### hook_run()
 
 ```c
 uint32_t hook_run(const char *hook_name, uint8_t *frame, size_t frame_size);
 ```
 
-### **Description**
+Description: Runs every program attached to a hook on the same `frame`.
 
-Executes all programs attached to a hook.
+Execution Order:
 
-### **Execution Order**
+- Programs run from the most recently attached to the earliest attached.
 
-- Programs run sequentially in linked‑list order
-- The return value is the return value of the **last** program
+Parameters:
 
-### **Parameters**
+| Name         | Type           | Description            |
+| ------------ | -------------- | ---------------------- |
+| `hook_name`  | `const char *` | Name of the hook       |
+| `frame`      | `uint8_t *`    | Context/frame data     |
+| `frame_size` | `size_t`       | Size context in bytes  |
 
-| Name         | Type           | Description        |
-| ------------ | -------------- | ------------------ |
-| `hook_name`  | `const char *` | Hook name          |
-| `frame`      | `uint8_t *`    | Context/frame data |
-| `frame_size` | `size_t`       | Size of ctx        |
+Return Value
 
-### **Return Value**
+- The return value of the last program executed, which is the earliest attached program
+- `0` if the hook is not registered or has no programs attached
 
-- Return value of the last program executed
+### ccbpf_load()
 
-# Typical Runtime Workflow
+```c
+struct ccbpf_program *ccbpf_load(const char *path);
+```
+
+Description: Declared in `ccbpf.h`, but this source tree has no definition for it, so calling it fails at link time. Use `ccbpf_load_from_memory()` instead.
+
+Parameters:
+
+| Name   | Type           | Description                   |
+| ------ | -------------- | ----------------------------- |
+| `path` | `const char *` | Path to the `.ccbpf` file     |
+
+Return Value
+
+- Not available in this version
+
+## Typical Runtime Workflow
 
 ```c
 // 1. Load program from memory or file
@@ -1084,12 +1102,12 @@ hook_detach("hook_udp_input");
 ccbpf_unload(p);
 ```
 
-# 7. Hook Mechanism (Dynamic Registration)
+## Hook Mechanism (Dynamic Registration)
 
 The hook system in ccbpf is **fully dynamic**.
  The VM no longer uses a fixed list of hook points; instead, users may register new hook points at runtime.
 
-# 7.1 Registering a Hook
+### Registering a Hook
 
 A hook can be registered on the VM side using:
 
@@ -1112,7 +1130,7 @@ This function:
 
 **You may register any number of hook points.**
 
-# 7.2 Hook Structure
+### Hook Structure
 
 The current `hook_entry` structure is:
 
@@ -1130,32 +1148,30 @@ Explanation:
 - Each hook may have multiple attached programs
 - Programs execute sequentially in linked‑list order
 
-# 7.3 Attaching a Program to a Hook
+### Attaching a Program to a Hook
 
-If node A sends:
+If the host calls:
 
+```c
+hook_attach("hook_udp_input", image, image_len);
 ```
-./nodeA attach hook_udp_input out.ccbpf
-```
 
-Then node B will:
+Then the VM will:
 
 - Look up the corresponding `hook_entry`
 - Insert the program at the head (or tail) of the list
    *(your current implementation inserts at the head)*
 - The program becomes active immediately
 
-# 7.4 Detaching Programs
+### Detaching Programs
 
-### Detach all programs from a hook
+#### Detach all programs from a hook
 
-like:
-
-```
-./nodeB detach hook_udp_input
+```c
+hook_detach("hook_udp_input");
 ```
 
-# 7.5 Hook Execution Flow
+## Hook Execution Flow
 
 When a hook is triggered:
 
@@ -1173,7 +1189,7 @@ Characteristics:
 - Each program has its own map storage
 - Programs do not interfere with each other
 
-# 7.6 Example: Registering a New Hook
+## Example: Registering a New Hook
 
 Suppose you want to add hooks for a filesystem:
 
@@ -1194,11 +1210,11 @@ int hook(void *ctx)
 
 And attach it:
 
-```
+```sh
 ./node attach hook_fs_open out.ccbpf
 ```
 
-# Usage Example
+## Usage Example
 
 You may place a hook anywhere in your system—for example, inside a scheduler or protocol handler.
 
