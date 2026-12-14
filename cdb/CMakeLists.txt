@@ -14,9 +14,9 @@ add_definitions(${LLVM_DEFINITIONS})
 
 add_executable(cdb cdb.cpp main.cpp)
 target_link_libraries(cdb
-    clangTooling
-    clangBasic
-    clangASTMatchers
-    clangRewrite
+  clangTooling
+  clangBasic
+  clangASTMatchers
+  clangRewrite
 )
 

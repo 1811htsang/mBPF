@@ -33,9 +33,9 @@ Initialization entry point:
 
 ```c
 void compiler_init(uint8_t region_bit,
-       uint32_t cap,
-       uint32_t string_cap,
-       uint32_t ir_cap);
+     uint32_t cap,
+     uint32_t string_cap,
+     uint32_t ir_cap);
 ```
 
 All AST / Type / IR nodes are allocated via `mg_region_alloc()` from the appropriate region.
@@ -62,7 +62,7 @@ struct mg_pool_node {
 
 struct mg_class {
   struct mg_pool_node *pools;
-  size_t     block_size;
+  size_t   block_size;
 };
 
 struct mg_block_header {
@@ -77,7 +77,7 @@ struct mg_bump_state {
 
 struct mg_region {
   enum mg_region_kind kind;
-  uint8_t     max_bits;
+  uint8_t   max_bits;
 
   union {
   struct {
@@ -259,7 +259,7 @@ struct Parser {
   struct lexer   *lex;
   struct lexer_token *look;
   struct Env   *top;
-  int     used;
+  int   used;
 };
 ```
 
@@ -323,7 +323,7 @@ struct Expr {
   struct Node  base;
   struct lexer_token *op;
   struct Type  *type;
-  int     temp_no;  // IR temporary number
+  int   temp_no;  // IR temporary number
 };
 ```
 
@@ -568,19 +568,19 @@ struct IR {
 
   int dst, src1, src2;  // temp registers
 
-  int array_base;     // local or array-element byte offset
-  int array_index;    // logical index; emitted as 0 by this frontend
-  int array_width;    // element width (bytes)
+  int array_base;   // local or array-element byte offset
+  int array_index;  // logical index; emitted as 0 by this frontend
+  int array_width;  // element width (bytes)
 
   enum IR_RelOp relop;  // comparison type
-  int label;    // target label
+  int label;  // target label
 
-  int native_id;    // native function ID
-  int arg_width;    // argument width
-  int argc;     // number of arguments
-  int args[4];    // temp numbers of arguments
+  int native_id;  // native function ID
+  int arg_width;  // argument width
+  int argc;   // number of arguments
+  int args[4];  // temp numbers of arguments
 
-  struct IR *next;    // linked list
+  struct IR *next;  // linked list
 };
 ```
 
@@ -820,9 +820,9 @@ struct backend_layout {
   int temp_base;  // starting slot for temporaries (default 64)
   int temp_count;   // number of temporaries (default 64)
 
-  int mem_a;    // 0  → mem_a (8)
-  int mem_b;    // 4  → mem_b (16)
-  int mem_c;    // 8  → mem_c (24)
+  int mem_a;  // 0  → mem_a (8)
+  int mem_b;  // 4  → mem_b (16)
+  int mem_c;  // 8  → mem_c (24)
 
   int mem_arr_base[4];// 12/16/20/24 → 32/40/48/56
 };
@@ -1064,10 +1064,10 @@ parser_program()
   → parser_move()/parser_match()  consume int hook(void *ctx)
   → ptr_new() → id_new_from_name() → id_new() → env_put_var()
   → parser_block_gen()
-    → parser_match(LBRACE) → env_new(saved)
-    → parser_decls()
-    → parser_stmt() → statement's Node.gen callback  (loop)
-    → mg_region_reset(frontend_region) → parser_match(RBRACE)
+  → parser_match(LBRACE) → env_new(saved)
+  → parser_decls()
+  → parser_stmt() → statement's Node.gen callback  (loop)
+  → mg_region_reset(frontend_region) → parser_match(RBRACE)
   → node_emitlabel(L2) → ir_emit(IR_LABEL)
 ```
 
@@ -1128,9 +1128,9 @@ The structures store relationships; generation functions traverse them. The root
 ```text
 parser_block_gen() → parser_stmt()
   assignment: → parser_assign() → env_get_var() → parser_bool() → set_new()
-    → s->base.gen(...) → set_gen() → expr_gen(rhs) → ir_emit(IR_STORE)
+  → s->base.gen(...) → set_gen() → expr_gen(rhs) → ir_emit(IR_STORE)
   return: → parser_bool() → return_new()
-    → s->base.gen(...) → return_gen() → expr_gen(count) → ir_emit(IR_RET)
+  → s->base.gen(...) → return_gen() → expr_gen(count) → ir_emit(IR_RET)
 ```
 
 `Set.id` points to the target and `Set.expr` to the right-hand tree; its `Node.tag=TAG_SET` and `Node.gen=set_gen`. The three `Arith` nodes have `Expr.op=STAR/PLUS/STAR`, `Expr.type=Type_Int`, `Node.tag=TAG_ARITH` and the `expr_gen` callback. `Return.expr` points to the symbol-table `count` node and uses `return_gen`. Constructors allocate these nodes through `mg_region_alloc(longterm_region,sizeof(...))`; resetting `frontend_region` in the function body does not release them.
@@ -1205,7 +1205,7 @@ For example, `MUL t5 <- t6 * t7` becomes:
 ```text
 LD  mem[88]   A = t6
 LDX mem[92]   X = t7
-MUL X    A = A * X
+MUL X  A = A * X
 ST  mem[84]   t5 = A
 ```
 
@@ -1361,7 +1361,7 @@ int compile_and_run_example(const char *source)
   uint32_t pc = state.pc;
   status = ccbpf_vm_step(&state, prog, NULL, 0, 0, 1);
   printf("pc=%u A=%u X=%u ret=%u status=%d\n",
-     pc, state.A, state.X, state.ret, status);
+   pc, state.A, state.X, state.ret, status);
   } while (status == CCBPF_OK);
 
   int ok = status == CCBPF_FINISHED && state.ret == 8;
@@ -1378,15 +1378,15 @@ The same program has two other host execution paths:
 
 ```text
 Result only: ccbpf_run_frame() → clear ccbpf_ctx
-    → loop over ccbpf_vm_step(...,64) → return ctx.ret on FINISHED
+  → loop over ccbpf_vm_step(...,64) → return ctx.ret on FINISHED
 
 Attachment: ccbpf_system_init() → initialize Hook / Native name tables
-    hook_register() → create hook_entry → hashmap_put()
-    hook_attach() → find_hook() → ccbpf_load_from_memory()
-        → create hook_node, insert at hook_entry.head
-    hook_run() → find_hook() → traverse hook_node.next
-       → set prog.ctx → ccbpf_run_frame() → ccbpf_vm_step()
-    hook_detach() → find_hook() → ccbpf_unload() → free hook_node
+  hook_register() → create hook_entry → hashmap_put()
+  hook_attach() → find_hook() → ccbpf_load_from_memory()
+    → create hook_node, insert at hook_entry.head
+  hook_run() → find_hook() → traverse hook_node.next
+     → set prog.ctx → ccbpf_run_frame() → ccbpf_vm_step()
+  hook_detach() → find_hook() → ccbpf_unload() → free hook_node
 ```
 
 Direct execution returns 8; attached execution uses the same 34 instructions and returns 8. The host owns the attachment list and program instructions, while each `ccbpf_run_frame()` call owns its execution state; their lifetimes are separate.

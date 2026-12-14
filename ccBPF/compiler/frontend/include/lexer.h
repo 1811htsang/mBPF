@@ -10,76 +10,76 @@ extern mg_region_handle ir_region;
 extern mg_region_handle string_region;
 
 enum tag {
-    AND = 256,     // &&
-    BASIC,         // int, short, bool, char
-    ELSE,
-    AND_BIT,       // & 
-    OR_BIT,        // | 
-    LT,            // < 
-    GT,            // >
-    EQ,            // ==
-    FALSE,
-    GE,            // >=
-    ID,
-    IF,
-    INDEX,
-    LE,            // <=
-    NE,            // !=
-    NUM,           // integer literal
-    OR,            // ||
-    STRING,
+  AND = 256,   // &&
+  BASIC,     // int, short, bool, char
+  ELSE,
+  AND_BIT,     // & 
+  OR_BIT,    // | 
+  LT,      // < 
+  GT,      // >
+  EQ,      // ==
+  FALSE,
+  GE,      // >=
+  ID,
+  IF,
+  INDEX,
+  LE,      // <=
+  NE,      // !=
+  NUM,       // integer literal
+  OR,      // ||
+  STRING,
 
-    TEMP,
-    TRUE,
-    ARROW,
+  TEMP,
+  TRUE,
+  ARROW,
 
-    NOT,
-    // function / block symbols
-    LPAREN,        // (
-    RPAREN,        // )
-    LBRACE,        // {
-    RBRACE,        // }
-    COMMA,         // ,
-    SEMICOLON,     // ;
+  NOT,
+  // function / block symbols
+  LPAREN,    // (
+  RPAREN,    // )
+  LBRACE,    // {
+  RBRACE,    // }
+  COMMA,     // ,
+  SEMICOLON,   // ;
 
-    RETURN,        // return
-    ENUM,          // enum
-    STRUCT, 
+  RETURN,    // return
+  ENUM,      // enum
+  STRUCT, 
 
-    PLUS,       // +
-    MINUS,      // -
-    STAR,       // *
-    SLASH,      // /
-    MOD,        // %
+  PLUS,     // +
+  MINUS,    // -
+  STAR,     // *
+  SLASH,    // /
+  MOD,    // %
 
-    ASSIGN,     // =
-    ADD_ASSIGN, // +=
-    SUB_ASSIGN, // -=
-    MUL_ASSIGN, // *=
-    DIV_ASSIGN, // /=
+  ASSIGN,   // =
+  ADD_ASSIGN, // +=
+  SUB_ASSIGN, // -=
+  MUL_ASSIGN, // *=
+  DIV_ASSIGN, // /=
 
-    INC,        // ++
-    DEC,        // --
+  INC,    // ++
+  DEC,    // --
 
-    DOT,        // .
-    LBRACKET,   // [
-    RBRACKET    // ]
+  DOT,    // .
+  LBRACKET,   // [
+  RBRACKET  // ]
 };
 
 struct lexer_token {
-    int tag;
-    int line;
-    int int_val;
-    float real_val;
-    char *lexeme;
-    char ch;
+  int tag;
+  int line;
+  int int_val;
+  float real_val;
+  char *lexeme;
+  char ch;
 };
 
 struct lexer {
-    int line;
-    char peek;
-    char *filename;      
-    struct hashmap words;
+  int line;
+  char peek;
+  char *filename;    
+  struct hashmap words;
 };
 
 void compiler_init(uint8_t region_bit, uint32_t cap, uint32_t string_cap, uint32_t ir_cap);

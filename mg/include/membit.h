@@ -5,9 +5,9 @@
 #include <stddef.h>
 
 struct membit_pool {
-    uint32_t bitmask;
-    size_t block_size;
-    uint8_t count;
+  uint32_t bitmask;
+  size_t block_size;
+  uint8_t count;
 };
 
 typedef struct membit_pool *membit_pool_t;

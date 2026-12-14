@@ -6,9 +6,9 @@
 #include "ir.h"
 
 
-#define MEM_A      0
-#define MEM_B      1
-#define MEM_C      2
+#define MEM_A    0
+#define MEM_B    1
+#define MEM_C    2
 #define MEM_ARR0   3
 #define MEM_ARR1   4
 #define MEM_ARR2   5

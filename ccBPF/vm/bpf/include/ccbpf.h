@@ -8,16 +8,16 @@
 extern struct hashmap native_table;
 
 typedef uint32_t (*native_fn_t)(struct ccbpf_program *p,
-                                uint32_t a0,
-                                uint32_t a1,
-                                uint32_t a2,
-                                uint32_t a3);
+                uint32_t a0,
+                uint32_t a1,
+                uint32_t a2,
+                uint32_t a3);
 
 
 struct native_entry {
-    int         func_id;
-    int         argc;
-    native_fn_t fn;
+  int     func_id;
+  int     argc;
+  native_fn_t fn;
 };
 
 
@@ -25,8 +25,8 @@ void ccbpf_system_init(void);
 void hook_register(const char *name);
 void native_register(int func_id, int argc, native_fn_t fn);
 uint32_t ccbpf_run_frame(struct ccbpf_program *p,
-                         void *frame,
-                         size_t frame_size);
+             void *frame,
+             size_t frame_size);
 
 struct ccbpf_program *ccbpf_load(const char *path);
 int hook_attach(const char *hook_name, uint8_t *image, size_t len);

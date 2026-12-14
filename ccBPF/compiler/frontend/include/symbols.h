@@ -5,69 +5,69 @@
 struct Id;   // forward declaration
 
 enum type_tag {
-    TYPE_INT,
-    TYPE_CHAR,
-    TYPE_SHORT,
-    TYPE_BOOL,
-    TYPE_ARRAY,
-    TYPE_FUNC,
-    TYPE_PTR,
-    TYPE_STRUCT,
-    TYPE_ENUM
+  TYPE_INT,
+  TYPE_CHAR,
+  TYPE_SHORT,
+  TYPE_BOOL,
+  TYPE_ARRAY,
+  TYPE_FUNC,
+  TYPE_PTR,
+  TYPE_STRUCT,
+  TYPE_ENUM
 };
 
 struct Type {
-    enum type_tag tag;
-    int width;
+  enum type_tag tag;
+  int width;
 };
 
 struct Array {
-    struct Type base;
-    struct Type *of;
-    int size;
+  struct Type base;
+  struct Type *of;
+  int size;
 };
 
 struct FuncType {
-    struct Type base;
-    struct Type *ret;
-    struct Type **params;
-    int param_count;
+  struct Type base;
+  struct Type *ret;
+  struct Type **params;
+  int param_count;
 };
 
 struct PtrType {
-    struct Type base;
-    struct Type *to;
+  struct Type base;
+  struct Type *to;
 };
 
 struct StructType {
-    struct Type base;
-    struct hashmap fields;
+  struct Type base;
+  struct hashmap fields;
 };
 
 struct StructFieldInfo {
-    int offset;         
-    struct Type *type; 
+  int offset;     
+  struct Type *type; 
 };
 
 struct EnumType {
-    struct Type base;
-    struct hashmap values;
+  struct Type base;
+  struct hashmap values;
 };
 
 enum symbol_kind {
-    SYM_VAR,
-    SYM_FUNC,
-    SYM_TYPE,
-    SYM_PARAM,
-    SYM_FIELD,
-    SYM_ENUM_CONST
+  SYM_VAR,
+  SYM_FUNC,
+  SYM_TYPE,
+  SYM_PARAM,
+  SYM_FIELD,
+  SYM_ENUM_CONST
 };
 
 struct Env {
-    struct hashmap vars;
-    struct hashmap types;
-    struct Env *prev;
-    int level;
+  struct hashmap vars;
+  struct hashmap types;
+  struct Env *prev;
+  int level;
 };
 
 struct Type *type_new(enum type_tag tag, int width);

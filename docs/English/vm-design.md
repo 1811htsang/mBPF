@@ -34,11 +34,11 @@ The step interface accepts persistent execution state, the program, host data an
 
 ```c
 enum ccbpf_status ccbpf_vm_step(struct ccbpf_ctx *ctx,
-        struct ccbpf_program *prog,
-        unsigned char *p,
-        unsigned int wirelen,
-        unsigned int buflen,
-        int max_insn);
+    struct ccbpf_program *prog,
+    unsigned char *p,
+    unsigned int wirelen,
+    unsigned int buflen,
+    int max_insn);
 ```
 
 ```c
@@ -213,8 +213,8 @@ Staging the third and fourth arguments overwrites A, so the backend reloads argu
 
 ```c
 typedef uint32_t (*native_fn_t)(struct ccbpf_program *prog,
-        uint32_t a0, uint32_t a1,
-        uint32_t a2, uint32_t a3);
+    uint32_t a0, uint32_t a1,
+    uint32_t a2, uint32_t a3);
 ```
 
 ### Registering a Native Function

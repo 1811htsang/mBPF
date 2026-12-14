@@ -28,7 +28,7 @@ A ccbpf program must contain **exactly one** entry function:
 ```c
 int hook(void *ctx)
 {
-    ...
+  ...
 }
 ```
 
@@ -60,15 +60,15 @@ ccbpf VM is based on classic BPF, so all arithmetic and comparisons use **unsign
 - All arithmetic is unsigned
 - Casts like `(int)`, `(short)`, `(char)` do **not** change signedness
 
-| Type             | Width | Semantics |
+| Type       | Width | Semantics |
 | ---------------- | ----- | --------- |
-| `int`            | 4     | unsigned  |
-| `bool`           | 1     | unsigned  |
-| `char`           | 1     | unsigned  |
-| `short`          | 2     | unsigned  |
-| `unsigned int`   | 4     | unsigned  |
-| `unsigned short` | 2     | unsigned  |
-| `unsigned char`  | 1     | unsigned  |
+| `int`      | 4   | unsigned  |
+| `bool`       | 1   | unsigned  |
+| `char`       | 1   | unsigned  |
+| `short`      | 2   | unsigned  |
+| `unsigned int`   | 4   | unsigned  |
+| `unsigned short` | 2   | unsigned  |
+| `unsigned char`  | 1   | unsigned  |
 
 ### Pointer Types
 
@@ -105,8 +105,8 @@ Struct definitions are supported:
 
 ```c
 struct udp_hdr {
-    unsigned short sport;
-    unsigned short dport;
+  unsigned short sport;
+  unsigned short dport;
 };
 ```
 
@@ -242,7 +242,7 @@ else { ... }
 
 ```c
 {
-    ...
+  ...
 }
 ```
 
@@ -292,13 +292,13 @@ You must write a wrapper:
 
 ```c
 uint32_t native_print(struct ccbpf_program *p,
-                      uint32_t a0,
-                      uint32_t a1,
-                      uint32_t a2,
-                      uint32_t a3)
+            uint32_t a0,
+            uint32_t a1,
+            uint32_t a2,
+            uint32_t a3)
 {
-    printf("%u", a0);
-    return 0;
+  printf("%u", a0);
+  return 0;
 }
 ```
 
@@ -363,16 +363,16 @@ VM wrapper:
 
 ```c
 uint32_t native_print_str(struct ccbpf_program *p,
-                          uint32_t a0,
-                          uint32_t a1,
-                          uint32_t a2,
-                          uint32_t a3)
+              uint32_t a0,
+              uint32_t a1,
+              uint32_t a2,
+              uint32_t a3)
 {
-    if (a0 >= p->string_count)
-        return 0;
-
-    printf("%s", p->strings[a0]);
+  if (a0 >= p->string_count)
     return 0;
+
+  printf("%s", p->strings[a0]);
+  return 0;
 }
 ```
 
@@ -434,12 +434,12 @@ native_decl_register("add", 10, 2);
 
 ```c
 uint32_t native_add(struct ccbpf_program *p,
-                    uint32_t a0,
-                    uint32_t a1,
-                    uint32_t a2,
-                    uint32_t a3)
+          uint32_t a0,
+          uint32_t a1,
+          uint32_t a2,
+          uint32_t a3)
 {
-    return a0 + a1;
+  return a0 + a1;
 }
 
 native_register(10, 2, native_add);
@@ -450,21 +450,21 @@ native_register(10, 2, native_add);
 ```c
 int hook(void *ctx)
 {
-    return add(10, 20);
+  return add(10, 20);
 }
 ```
 
 ## Default Native Functions in the Demo
 
-| Name       | func_id | Args | Description                    |
+| Name     | func_id | Args | Description          |
 | ---------- | ------- | ---- | ------------------------------ |
-| ntohl      | 1       | 1    | Network → host (32‑bit)        |
-| ntohs      | 2       | 1    | Network → host (16‑bit)        |
-| print      | 3       | 1    | Print integer                  |
-| print_str  | 4       | 1    | Print string (via string pool) |
-| map_lookup | 5       | 2    | Lookup map                     |
-| map_update | 6       | 3    | Update map                     |
-| now_ms     | 7       | 0    | Current time in ms             |
+| ntohl    | 1     | 1  | Network → host (32‑bit)    |
+| ntohs    | 2     | 1  | Network → host (16‑bit)    |
+| print    | 3     | 1  | Print integer          |
+| print_str  | 4     | 1  | Print string (via string pool) |
+| map_lookup | 5     | 2  | Lookup map           |
+| map_update | 6     | 3  | Update map           |
+| now_ms   | 7     | 0  | Current time in ms       |
 
 These are only defaults—users may extend freely.
 
@@ -495,40 +495,40 @@ false
 
 The following constructs are **explicitly unsupported** because they are not implemented in `parser.c`:
 
-| Unsupported             | Reason                   |
+| Unsupported       | Reason           |
 | ----------------------- | ------------------------ |
-| for / while / do        | No loop support          |
-| Multiple functions      | Only `hook()` is allowed |
-| switch                  | `if` is sufficient       |
-| typedef                 | Unnecessary              |
-| Global variables        | Use maps instead         |
-| Pointer arithmetic      | Unsafe                   |
-| Dereference `*p`        | Unsafe                   |
-| `&expr` (except ctx)    | Unsafe                   |
-| Struct assignment       | Unnecessary              |
-| Nested structs          | Unnecessary              |
-| Multidimensional arrays | Unnecessary              |
-| Floating point          | Unnecessary              |
+| for / while / do    | No loop support      |
+| Multiple functions    | Only `hook()` is allowed |
+| switch          | `if` is sufficient     |
+| typedef         | Unnecessary        |
+| Global variables    | Use maps instead     |
+| Pointer arithmetic    | Unsafe           |
+| Dereference `*p`    | Unsafe           |
+| `&expr` (except ctx)  | Unsafe           |
+| Struct assignment     | Unnecessary        |
+| Nested structs      | Unnecessary        |
+| Multidimensional arrays | Unnecessary        |
+| Floating point      | Unnecessary        |
 
 ## Example Program
 
 ```c
 struct udp_hdr {
-    unsigned short sport;
-    unsigned short dport;
+  unsigned short sport;
+  unsigned short dport;
 };
 
 int hook(void *ctx)
 {
-    struct udp_hdr *uh = (struct udp_hdr *)&ctx[0];
+  struct udp_hdr *uh = (struct udp_hdr *)&ctx[0];
 
-    unsigned int s = ntohs(uh->sport);
-    unsigned int d = ntohs(uh->dport);
+  unsigned int s = ntohs(uh->sport);
+  unsigned int d = ntohs(uh->dport);
 
-    print(s);
-    print(d);
+  print(s);
+  print(d);
 
-    return s + d;
+  return s + d;
 }
 ```
 
@@ -541,30 +541,30 @@ Here are several demo programs that can be used as references when writing ccbpf
 ```c
 int hook(void *ctx)
 {
-    int a;
-    int b;
-    int c;
-    int arr[4];
+  int a;
+  int b;
+  int c;
+  int arr[4];
 
-    a = 3;
-    b = 4;
-    c = a + b * 2;
+  a = 3;
+  b = 4;
+  c = a + b * 2;
 
-    arr[1] = c;
-    a = arr[1];
+  arr[1] = c;
+  a = arr[1];
 
-    if (a < b && c == 10) {
-        c = c - 1;
-    }
+  if (a < b && c == 10) {
+    c = c - 1;
+  }
 
-    if (a > b || !(c == 10)) {
-        c = c + 1;
-    }
+  if (a > b || !(c == 10)) {
+    c = c + 1;
+  }
 
-    if (!(a < b) && !(c != 10)) {
-        c = c + 2;
-    }
-    return 0;
+  if (!(a < b) && !(c != 10)) {
+    c = c + 2;
+  }
+  return 0;
 }
 ```
 
@@ -574,26 +574,26 @@ Here, `count` is used to track how many UDP packets have been observed:
 
 ```c
 struct udp_hdr {
-    unsigned int sport;
-    unsigned int dport;
+  unsigned int sport;
+  unsigned int dport;
 };
 
 int hook(void *ctx)
 {
-    struct udp_hdr *uh;
-    unsigned int key;
-    unsigned int count;
-    uh = (struct udp_hdr *)ctx;
+  struct udp_hdr *uh;
+  unsigned int key;
+  unsigned int count;
+  uh = (struct udp_hdr *)ctx;
 
-    key = ntohs(uh->sport);
-    count = map_lookup(0, key);
+  key = ntohs(uh->sport);
+  count = map_lookup(0, key);
 
-    count = count + 1;
-    map_update(0, key, count);
+  count = count + 1;
+  map_update(0, key, count);
 
-    print(count);
+  print(count);
 
-    return 0;
+  return 0;
 }
 ```
 
@@ -601,41 +601,41 @@ int hook(void *ctx)
 
 ```c
 struct udp_hdr {
-    unsigned short sport;
-    unsigned short dport;
+  unsigned short sport;
+  unsigned short dport;
 };
 
 int hook(void *ctx)
 {
-    unsigned int x;
-    unsigned int y;
-    unsigned int key;
-    unsigned int val;
-    struct udp_hdr *uh;
+  unsigned int x;
+  unsigned int y;
+  unsigned int key;
+  unsigned int val;
+  struct udp_hdr *uh;
 
-    uh = (struct udp_hdr *)&ctx[0];
-    x = ntohs(uh->sport);
-    print(x);
-    y = ntohs(uh->dport);
-    print(y);
+  uh = (struct udp_hdr *)&ctx[0];
+  x = ntohs(uh->sport);
+  print(x);
+  y = ntohs(uh->dport);
+  print(y);
 
-    key = x;
-    val = y;
+  key = x;
+  val = y;
 
-    map_update(0, key, val);
+  map_update(0, key, val);
 
-    val = map_lookup(0, key);
-    print(val);
+  val = map_lookup(0, key);
+  print(val);
 
-    print(map_lookup(0, 9999)); 
-    map_update(0, 1, 11);
-    map_update(0, 2, 22);
-    map_update(0, 3, 33);
-    print(map_lookup(0, 1));
-    print(map_lookup(0, 2));
-    print(map_lookup(0, 3));
+  print(map_lookup(0, 9999)); 
+  map_update(0, 1, 11);
+  map_update(0, 2, 22);
+  map_update(0, 3, 33);
+  print(map_lookup(0, 1));
+  print(map_lookup(0, 2));
+  print(map_lookup(0, 3));
 
-    return x + y;
+  return x + y;
 }
 ```
 
@@ -652,28 +652,28 @@ Corrected example (using `print_str` for string literals):
 
 ```c
 struct udp_hdr {
-    unsigned short sport;
-    unsigned short dport;
+  unsigned short sport;
+  unsigned short dport;
 };
 
 int hook(void *ctx)
 {
-    struct udp_hdr *uh;
-    unsigned int sport;
-    unsigned int dport;
+  struct udp_hdr *uh;
+  unsigned int sport;
+  unsigned int dport;
 
-    uh = (struct udp_hdr *)ctx;
-    sport = ntohs(uh->sport);
-    dport = ntohs(uh->dport);
+  uh = (struct udp_hdr *)ctx;
+  sport = ntohs(uh->sport);
+  dport = ntohs(uh->dport);
 
-    print_str("UDP ");
-    print_str("sport=");
-    print(sport);
-    print_str(" dport=");
-    print(dport);
-    print_str("\n");
+  print_str("UDP ");
+  print_str("sport=");
+  print(sport);
+  print_str(" dport=");
+  print(dport);
+  print_str("\n");
 
-    return 0;
+  return 0;
 }
 ```
 
@@ -691,24 +691,24 @@ You may obtain the C source string from a file or any other input method.
 
 ```c
 const char *src =
-    "struct udp_hdr {\n"
-    "    unsigned short sport;\n"
-    "    unsigned short dport;\n"
-    "};\n"
-    "\n"
-    "int hook(void *ctx)\n"
-    "{\n"
-    "    unsigned int x;\n"
-    "    unsigned int y;\n"
-    "    struct udp_hdr *uh;\n"
-    "\n"
-    "    uh = (struct udp_hdr *)&ctx[0];\n"
-    "    x = ntohs(uh->sport);\n"
-    "    print(x);\n"
-    "    y = ntohs(uh->dport);\n"
-    "    print(y);\n"
-    "    return x + y;\n"
-    "}\n";
+  "struct udp_hdr {\n"
+  "  unsigned short sport;\n"
+  "  unsigned short dport;\n"
+  "};\n"
+  "\n"
+  "int hook(void *ctx)\n"
+  "{\n"
+  "  unsigned int x;\n"
+  "  unsigned int y;\n"
+  "  struct udp_hdr *uh;\n"
+  "\n"
+  "  uh = (struct udp_hdr *)&ctx[0];\n"
+  "  x = ntohs(uh->sport);\n"
+  "  print(x);\n"
+  "  y = ntohs(uh->dport);\n"
+  "  print(y);\n"
+  "  return x + y;\n"
+  "}\n";
 ```
 
 ## Initializing the Compiler
@@ -794,65 +794,65 @@ bpf_builder_free(&b);
 ```c
 int main(void)
 {
-    // C source code to compile
-    const char *src =
-        "struct udp_hdr {\n"
-        "    unsigned short sport;\n"
-        "    unsigned short dport;\n"
-        "};\n"
-        "\n"
-        "int hook(void *ctx)\n"
-        "{\n"
-        "    unsigned int x;\n"
-        "    unsigned int y;\n"
-        "    struct udp_hdr *uh;\n"
-        "\n"
-        "    uh = (struct udp_hdr *)&ctx[0];\n"
-        "    x = ntohs(uh->sport);\n"
-        "    print(x);\n"
-        "    y = ntohs(uh->dport);\n"
-        "    print(y);\n"
-        "    return x + y;\n"
-        "}\n";
+  // C source code to compile
+  const char *src =
+    "struct udp_hdr {\n"
+    "  unsigned short sport;\n"
+    "  unsigned short dport;\n"
+    "};\n"
+    "\n"
+    "int hook(void *ctx)\n"
+    "{\n"
+    "  unsigned int x;\n"
+    "  unsigned int y;\n"
+    "  struct udp_hdr *uh;\n"
+    "\n"
+    "  uh = (struct udp_hdr *)&ctx[0];\n"
+    "  x = ntohs(uh->sport);\n"
+    "  print(x);\n"
+    "  y = ntohs(uh->dport);\n"
+    "  print(y);\n"
+    "  return x + y;\n"
+    "}\n";
 
-    // Initialize compiler memory pools
-    compiler_init(16, (4*1024), (2*1024));
-    lexer_set_input_buffer(src, strlen(src));
+  // Initialize compiler memory pools
+  compiler_init(16, (4*1024), (2*1024));
+  lexer_set_input_buffer(src, strlen(src));
 
-    // Lexing
-    struct lexer lex;
-    lexer_init(&lex);
+  // Lexing
+  struct lexer lex;
+  lexer_init(&lex);
 
-    // Parsing (build AST)
-    struct Parser *p = parser_new(&lex);
-    parser_program(p);
+  // Parsing (build AST)
+  struct Parser *p = parser_new(&lex);
+  parser_program(p);
 
-    // Free frontend resources
-    frontend_destroy(&lex);
+  // Free frontend resources
+  frontend_destroy(&lex);
 
-    // IR → BPF lowering
-    struct bpf_builder b;
-    bpf_builder_init(&b, (3*1024));
+  // IR → BPF lowering
+  struct bpf_builder b;
+  bpf_builder_init(&b, (3*1024));
 
-    struct ir_mes im;
-    ir_mes_get(&im);
+  struct ir_mes im;
+  ir_mes_get(&im);
 
-    ir_lower_program(im.ir_head, im.label_count, &b);
+  ir_lower_program(im.ir_head, im.label_count, &b);
 
-    struct bpf_insn *prog = bpf_builder_data(&b);
-    int prog_len = bpf_builder_count(&b);
+  struct bpf_insn *prog = bpf_builder_data(&b);
+  int prog_len = bpf_builder_count(&b);
 
-    // Package into .ccbpf image
-    size_t image_len = 0;
-    uint8_t *image = ccbpf_pack_memory(prog, (size_t)prog_len, &image_len);
+  // Package into .ccbpf image
+  size_t image_len = 0;
+  uint8_t *image = ccbpf_pack_memory(prog, (size_t)prog_len, &image_len);
 
-    printf("=== CCBPF IMAGE READY ===\n");
-    printf("Image at %p, size = %u bytes\n", image, (unsigned)image_len);
+  printf("=== CCBPF IMAGE READY ===\n");
+  printf("Image at %p, size = %u bytes\n", image, (unsigned)image_len);
 
-    // Cleanup
-    bpf_builder_free(&b);
+  // Cleanup
+  bpf_builder_free(&b);
 
-    return 0;
+  return 0;
 }
 ```
 
@@ -874,33 +874,33 @@ The VM is the execution environment for ccbpf programs.
 
 ```c
 struct ccbpf_program {
-    struct bpf_insn *insns;   // Instruction sequence
-    size_t insn_count;        // Number of instructions
+  struct bpf_insn *insns;   // Instruction sequence
+  size_t insn_count;    // Number of instructions
 
-    char **strings;           // String constant pool
-    int string_count;
+  char **strings;       // String constant pool
+  int string_count;
 
-    void *data;               // Reserved for future extensions
-    size_t data_size;
+  void *data;         // Reserved for future extensions
+  size_t data_size;
 
-    size_t map_count;         // Number of maps
-    struct hashmap maps[CCBPF_MAX_MAPS];
+  size_t map_count;     // Number of maps
+  struct hashmap maps[CCBPF_MAX_MAPS];
 
-    uint32_t entry;           // Entry offset
+  uint32_t entry;       // Entry offset
 };
 ```
 
 ## API Overview
 
-| API                        | Description                             |
+| API            | Description               |
 | -------------------------- | --------------------------------------- |
-| `ccbpf_load_from_memory()` | Load a `.ccbpf` program from memory     |
-| `ccbpf_load()`             | Load a `.ccbpf` program from filesystem |
-| `ccbpf_unload()`           | Unload a program and free resources     |
-| `ccbpf_run_frame()`        | Execute a program with a frame/ctx      |
-| `hook_attach()`            | Attach a program to a hook              |
-| `hook_detach()`            | Detach all programs from a hook         |
-| `hook_run()`               | Execute all programs attached to a hook |
+| `ccbpf_load_from_memory()` | Load a `.ccbpf` program from memory   |
+| `ccbpf_load()`       | Load a `.ccbpf` program from filesystem |
+| `ccbpf_unload()`       | Unload a program and free resources   |
+| `ccbpf_run_frame()`    | Execute a program with a frame/ctx    |
+| `hook_attach()`      | Attach a program to a hook        |
+| `hook_detach()`      | Detach all programs from a hook     |
+| `hook_run()`         | Execute all programs attached to a hook |
 
 Below is a detailed explanation of each API.
 
@@ -914,10 +914,10 @@ Description: Loads a `.ccbpf` program from an in‑memory image. The instruction
 
 Parameters:
 
-| Name    | Type              | Description         |
+| Name  | Type        | Description     |
 | ------- | ----------------- | ------------------- |
 | `image` | `const uint8_t *` | The `.ccbpf` image  |
-| `len`   | `size_t`          | Length of the image |
+| `len`   | `size_t`      | Length of the image |
 
 Return Value
 
@@ -932,7 +932,7 @@ size_t len = ...;
 
 struct ccbpf_program *p = ccbpf_load_from_memory(image, len);
 if (!p) {
-    printf("load failed\n");
+  printf("load failed\n");
 }
 ```
 
@@ -946,7 +946,7 @@ Description: Frees the program's instructions, its string pool, and the program 
 
 Parameters:
 
-| Name | Type                     | Description       |
+| Name | Type           | Description     |
 | ---- | ------------------------ | ----------------- |
 | `p`  | `struct ccbpf_program *` | Program to unload |
 
@@ -959,8 +959,8 @@ Example:
 ```c
 struct ccbpf_program *p = ccbpf_load_from_memory(image, len);
 if (p) {
-    ccbpf_run_frame(p, frame, sizeof(frame));
-    ccbpf_unload(p);
+  ccbpf_run_frame(p, frame, sizeof(frame));
+  ccbpf_unload(p);
 }
 ```
 
@@ -968,19 +968,19 @@ if (p) {
 
 ```c
 uint32_t ccbpf_run_frame(struct ccbpf_program *prog,
-                         void *frame,
-                         size_t frame_size);
+             void *frame,
+             size_t frame_size);
 ```
 
 Description: Runs the program's entry point with `frame` as its context until the program finishes. `frame_size` is used as both the wire length and the buffer length.
 
 Parameters:
 
-| Name         | Type                     | Description            |
+| Name     | Type           | Description      |
 | ------------ | ------------------------ | ---------------------- |
-| `prog`       | `struct ccbpf_program *` | Loaded program         |
-| `frame`      | `void *`                 | Context data           |
-| `frame_size` | `size_t`                 | Size context in bytes  |
+| `prog`     | `struct ccbpf_program *` | Loaded program     |
+| `frame`    | `void *`         | Context data       |
+| `frame_size` | `size_t`         | Size context in bytes  |
 
 Return Value
 
@@ -1007,11 +1007,11 @@ Description: Loads a `.ccbpf` image and attaches the resulting program to a hook
 
 Parameters:
 
-| Name        | Type           | Description            |
+| Name    | Type       | Description      |
 | ----------- | -------------- | ---------------------- |
 | `hook_name` | `const char *` | Name of a registered hook |
-| `image`     | `uint8_t *`    | `.ccbpf` program image |
-| `len`       | `size_t`       | Length of the image    |
+| `image`   | `uint8_t *`  | `.ccbpf` program image |
+| `len`     | `size_t`     | Length of the image  |
 
 Return Value
 
@@ -1033,9 +1033,9 @@ Description: Detaches and unloads **all** programs attached to a hook.
 
 Parameters:
 
-| Name        | Type           | Description          |
+| Name    | Type       | Description      |
 | ----------- | -------------- | -------------------- |
-| `hook_name` | `const char *` | Name of the hook     |
+| `hook_name` | `const char *` | Name of the hook   |
 
 Return Value
 
@@ -1056,11 +1056,11 @@ Execution Order:
 
 Parameters:
 
-| Name         | Type           | Description            |
+| Name     | Type       | Description      |
 | ------------ | -------------- | ---------------------- |
-| `hook_name`  | `const char *` | Name of the hook       |
-| `frame`      | `uint8_t *`    | Context/frame data     |
-| `frame_size` | `size_t`       | Size context in bytes  |
+| `hook_name`  | `const char *` | Name of the hook     |
+| `frame`    | `uint8_t *`  | Context/frame data   |
+| `frame_size` | `size_t`     | Size context in bytes  |
 
 Return Value
 
@@ -1077,9 +1077,9 @@ Description: Declared in `ccbpf.h`, but this source tree has no definition for i
 
 Parameters:
 
-| Name   | Type           | Description                   |
+| Name   | Type       | Description           |
 | ------ | -------------- | ----------------------------- |
-| `path` | `const char *` | Path to the `.ccbpf` file     |
+| `path` | `const char *` | Path to the `.ccbpf` file   |
 
 Return Value
 
@@ -1114,11 +1114,11 @@ A hook can be registered on the VM side using:
 ```c
 void hook_register(const char *name)
 {
-    struct hook_entry *e = heap_malloc(sizeof(*e));
-    e->name = heap_strdup(name);
-    e->head = NULL;
+  struct hook_entry *e = heap_malloc(sizeof(*e));
+  e->name = heap_strdup(name);
+  e->head = NULL;
 
-    hashmap_put(&hook_table, (void*)e->name, e);
+  hashmap_put(&hook_table, (void*)e->name, e);
 }
 ```
 
@@ -1136,8 +1136,8 @@ The current `hook_entry` structure is:
 
 ```c
 struct hook_entry {
-    const char *name;
-    struct ccbpf_program *head;   // Linked list of attached programs
+  const char *name;
+  struct ccbpf_program *head;   // Linked list of attached programs
 };
 ```
 
@@ -1178,7 +1178,7 @@ When a hook is triggered:
 ```c
 struct hook_entry *e = hashmap_get(&hook_table, name);
 for (prog = e->head; prog; prog = prog->next) {
-    ccbpf_run(prog, ctx);
+  ccbpf_run(prog, ctx);
 }
 ```
 
@@ -1203,8 +1203,8 @@ Then users can write:
 ```c
 int hook(void *ctx)
 {
-    print_str("file opened\n");
-    return 0;
+  print_str("file opened\n");
+  return 0;
 }
 ```
 
@@ -1223,10 +1223,10 @@ When no program is attached, the return value defaults to whatever your system d
 ```c
 uint32_t udp_input(uint8_t *frame, size_t frame_size)
 {
-    // Trigger the hook here
-    uint32_t ret = hook_run("hook_udp_input", frame, frame_size);
+  // Trigger the hook here
+  uint32_t ret = hook_run("hook_udp_input", frame, frame_size);
 
-    // Normal UDP input processing
+  // Normal UDP input processing
 }
 ```
 
@@ -1235,19 +1235,19 @@ Another example:
 ```c
 void task_switch_context(void)
 {
-    // Simulate a UDP packet event
-    uint8_t pkt[64];
-    struct udp_hdr *uh = (struct udp_hdr *)pkt;
+  // Simulate a UDP packet event
+  uint8_t pkt[64];
+  struct udp_hdr *uh = (struct udp_hdr *)pkt;
 
-    uh->sport = htons(10000);
-    uh->dport = htons(20000);
-    uh->len   = htons(20);
-    uh->checksum = 0;
+  uh->sport = htons(10000);
+  uh->dport = htons(20000);
+  uh->len   = htons(20);
+  uh->checksum = 0;
 
-    // Assume this packet enters the UDP input path
-    uint32_t ret = udp_input(pkt, 20);
+  // Assume this packet enters the UDP input path
+  uint32_t ret = udp_input(pkt, 20);
 
-    // Scheduler logic continues...
+  // Scheduler logic continues...
 }
 ```
 
@@ -1255,33 +1255,33 @@ If we compile and attach the following program:
 
 ```c
 const char *src =
-            "struct udp_hdr {\n"
-            "    unsigned short sport;\n"
-            "    unsigned short dport;\n"
-            "};\n"
-            "\n"
-            "int hook(void *ctx)\n"
-            "{\n"
-            "    unsigned int x;\n"
-            "    unsigned int y;\n"
-            "    struct udp_hdr *uh;\n"
-            "\n"
-            "    uh = (struct udp_hdr *)&ctx[0];\n"
-            "    x = ntohs(uh->sport);\n"
-            "    print(x);\n"
-            "    y = ntohs(uh->dport);\n"
-            "    print(y);\n"
-            "    return x + y;\n"
-            "}\n";
+      "struct udp_hdr {\n"
+      "  unsigned short sport;\n"
+      "  unsigned short dport;\n"
+      "};\n"
+      "\n"
+      "int hook(void *ctx)\n"
+      "{\n"
+      "  unsigned int x;\n"
+      "  unsigned int y;\n"
+      "  struct udp_hdr *uh;\n"
+      "\n"
+      "  uh = (struct udp_hdr *)&ctx[0];\n"
+      "  x = ntohs(uh->sport);\n"
+      "  print(x);\n"
+      "  y = ntohs(uh->dport);\n"
+      "  print(y);\n"
+      "  return x + y;\n"
+      "}\n";
 ```
 
 Then attaching it:
 
 ```c
 if (hook_attach("hook_udp_input", image, size) != 0) {
-    printf("hook_attach failed\n");
-    heap_free(image);
-    return 0;
+  printf("hook_attach failed\n");
+  heap_free(image);
+  return 0;
 }
 ```
 

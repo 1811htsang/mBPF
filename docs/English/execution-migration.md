@@ -40,11 +40,11 @@ The context in `ccBPF/cbpf.h` is:
 #define CCBPF_STACK_SIZE (512)
 
 struct ccbpf_ctx {
-    uint32_t A;
-    uint32_t X;
-    uint32_t pc;
-    uint32_t ret;
-    uint8_t  mem[CCBPF_STACK_SIZE];
+  uint32_t A;
+  uint32_t X;
+  uint32_t pc;
+  uint32_t ret;
+  uint8_t  mem[CCBPF_STACK_SIZE];
 };
 ```
 
@@ -63,21 +63,21 @@ The structure has no C pointer fields. Its entire working-memory array is copied
 
 ```c
 struct bpf_insn {
-    unsigned short code;
-    unsigned char jt;
-    unsigned char jf;
-    long k;
+  unsigned short code;
+  unsigned char jt;
+  unsigned char jf;
+  long k;
 };
 
 struct ccbpf_program {
-    struct bpf_insn *insns;
-    size_t insn_count;
-    uint8_t *data;
-    size_t data_size;
-    uint32_t entry;
-    int string_count;
-    char **strings;
-    void *ctx;
+  struct bpf_insn *insns;
+  size_t insn_count;
+  uint8_t *data;
+  size_t data_size;
+  uint32_t entry;
+  int string_count;
+  char **strings;
+  void *ctx;
 };
 ```
 
@@ -89,13 +89,13 @@ The snapshot excludes the image, Native registry, input frame, data behind `prog
 
 ```c
 typedef uint32_t (*native_fn_t)(struct ccbpf_program *p,
-                              uint32_t a0, uint32_t a1,
-                              uint32_t a2, uint32_t a3);
+                uint32_t a0, uint32_t a1,
+                uint32_t a2, uint32_t a3);
 
 struct native_entry {
-    int func_id;
-    int argc;
-    native_fn_t fn;
+  int func_id;
+  int argc;
+  native_fn_t fn;
 };
 ```
 
@@ -110,17 +110,17 @@ A frontend that calls `native_decl_register("migrate",8,0)` places a `NativeDecl
 ```text
 compiler_init() → lexer_init() → lexer_set_input_buffer()
   → parser_new() → native_init_frontend() → parser_program()
-      → parser_block_gen() → parser_stmt()
-      → parser_bool() → parser_join() → parser_bitand() → parser_bitor()
-      → parser_rel() → parser_expr() → parser_term() → parser_unary()
-      → parser_postfix() → parser_factor()
-      → hashmap_get(native_decl_table, "migrate")
-      → builtin_call_new(name, native_id=8, argc=0, args)
-      → Node.gen / expr_gen(TAG_BUILTIN_CALL)
-      → ir_emit(IR_NATIVE_CALL)
+    → parser_block_gen() → parser_stmt()
+    → parser_bool() → parser_join() → parser_bitand() → parser_bitor()
+    → parser_rel() → parser_expr() → parser_term() → parser_unary()
+    → parser_postfix() → parser_factor()
+    → hashmap_get(native_decl_table, "migrate")
+    → builtin_call_new(name, native_id=8, argc=0, args)
+    → Node.gen / expr_gen(TAG_BUILTIN_CALL)
+    → ir_emit(IR_NATIVE_CALL)
   → frontend_destroy()
   → bpf_builder_init() → ir_mes_get() → ir_lower_program()
-      → IR_NATIVE_CALL case → temp_slot() → bpf_builder_emit()
+    → IR_NATIVE_CALL case → temp_slot() → bpf_builder_emit()
   → ir_free() → ccbpf_pack_memory()
 ```
 
@@ -133,7 +133,7 @@ In the recorded compilation of the `migrate()` example:
 ```text
 IR_NATIVE_CALL: native_id=8, argc=0, dst=20
 86: COP 8
-87: ST mem[144]    // 64 + 4 × t20
+87: ST mem[144]  // 64 + 4 × t20
 ```
 
 Instruction 87 still belongs to storing this call's result. Restoration must resume there, rather than repeat instruction 86 or skip directly to the next source-level print statement.
@@ -146,10 +146,10 @@ Instruction 87 still belongs to storing this call's result. Restoration must res
 A = e->fn(prog, a0, a1, a2, a3);
 
 if (e->fn == native_migrate) {
-    ctx->A = A;
-    ctx->X = X;
-    ctx->pc = pc + 1;
-    return CCBPF_MIGRATE;
+  ctx->A = A;
+  ctx->X = X;
+  ctx->pc = pc + 1;
+  return CCBPF_MIGRATE;
 }
 ```
 
@@ -193,26 +193,26 @@ The Pico stores source in a filesystem and compiles and runs it through the shel
 ```text
 Pico shell_main() → semaphore_create() → task_create(task_migrate_sender,...)
 cmd_compile() → load_text_file_heap_fs() → parser_program()
-              → ir_lower_program() → ccbpf_pack_memory() → fs_write()/fs_sync()
+        → ir_lower_program() → ccbpf_pack_memory() → fs_write()/fs_sync()
 cmd_runbpf() → fs_open()/fs_read() → ccbpf_load_from_memory()
-             → zero g_ctx → ccbpf_vm_step()
-             → CCBPF_MIGRATE → semaphore_release(sem_migrate)
+       → zero g_ctx → ccbpf_vm_step()
+       → CCBPF_MIGRATE → semaphore_release(sem_migrate)
 task_migrate_sender() → semaphore_take() → ccbpf_ctx_pack()
-                      → assemble image and context
-                      → rpc_call(RPC_OP_WRITE, "/root/nodeB/vm/migrate")
+            → assemble image and context
+            → rpc_call(RPC_OP_WRITE, "/root/nodeB/vm/migrate")
 ```
 
 The RPC and destination paths are:
 
 ```text
 rpc_call() → encode_request_tlv() → rpc_send_message()
-           → transport / SCP / UART
+       → transport / SCP / UART
 rpc_on_data() → rpc_dispatch_message() → rpc_handle_request()
-             → world RPC_OP_WRITE dispatch → file_ops.write
+       → world RPC_OP_WRITE dispatch → file_ops.write
 vm_migrate_register() → world_register("root/nodeB/vm/migrate",...)
 vm_migrate_write() → validate payload length → copy image and context
-                   → ccbpf_load_from_memory() → ccbpf_ctx_unpack()
-                   → ccbpf_vm_step() → STM32 output
+           → ccbpf_load_from_memory() → ccbpf_ctx_unpack()
+           → ccbpf_vm_step() → STM32 output
 ```
 
 `/root/nodeB/vm/migrate` identifies the destination handler. Request data is:
@@ -234,16 +234,16 @@ The hardware program returns 1129:
 ```c
 int hook(void *ctx)
 {
-    int a;
-    a = 1; print(a);
-    a = a + 1; print(a);
-    a = a + 1; print(a);
-    a = a + 1; print(a);
-    migrate();
-    a = a + 1; print(a);
-    a = a + 1; print(a);
-    a = a + 1123; print(a);
-    return a;
+  int a;
+  a = 1; print(a);
+  a = a + 1; print(a);
+  a = a + 1; print(a);
+  a = a + 1; print(a);
+  migrate();
+  a = a + 1; print(a);
+  a = a + 1; print(a);
+  a = a + 1123; print(a);
+  return a;
 }
 ```
 

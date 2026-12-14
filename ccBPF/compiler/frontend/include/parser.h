@@ -8,10 +8,10 @@
 extern struct hashmap native_decl_table; 
 
 struct Parser {
-    struct lexer       *lex;
-    struct lexer_token *look;
-    struct Env         *top;
-    int                 used;
+  struct lexer     *lex;
+  struct lexer_token *look;
+  struct Env     *top;
+  int         used;
 };
 
 void native_decl_register(const char *name, int id, int argc);
@@ -19,9 +19,9 @@ char *token_to_string(struct lexer_token *tok);
 
 struct Parser *parser_new(struct lexer *lex);
 
-void           parser_program(struct Parser *p);
+void       parser_program(struct Parser *p);
 struct Stmt   *parser_block(struct Parser *p);
-void           parser_decls(struct Parser *p);
+void       parser_decls(struct Parser *p);
 struct Type   *parser_type(struct Parser *p);
 struct Type   *parser_dims(struct Parser *p, struct Type *p0);
 struct Stmt   *parser_stmts(struct Parser *p);

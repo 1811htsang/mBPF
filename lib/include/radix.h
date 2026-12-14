@@ -11,17 +11,17 @@
 
 
 struct radix_tree_node {
-    void *slots[SIZE_LEVEL];
-    struct radix_tree_node *parent;
-    uint8_t offset;
-    unsigned int count;
-    unsigned int height;
+  void *slots[SIZE_LEVEL];
+  struct radix_tree_node *parent;
+  uint8_t offset;
+  unsigned int count;
+  unsigned int height;
 };
 
 struct radix_tree_root {
-    unsigned int height;
-    unsigned int count;
-    struct radix_tree_node *rnode;
+  unsigned int height;
+  unsigned int count;
+  struct radix_tree_node *rnode;
 };
 
 

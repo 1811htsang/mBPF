@@ -2,14 +2,14 @@
 #define LAYOUT_H
 
 struct backend_layout {
-    int temp_base;
-    int temp_count;
+  int temp_base;
+  int temp_count;
 
-    int mem_a;
-    int mem_b;
-    int mem_c;
+  int mem_a;
+  int mem_b;
+  int mem_c;
 
-    int mem_arr_base[4];
+  int mem_arr_base[4];
 };
 
 struct backend_layout default_bpf_layout(void);

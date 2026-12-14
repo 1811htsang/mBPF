@@ -9,11 +9,11 @@ Its core mission is simple:
 
 ```mermaid
 graph LR
-    A["Frontend<br/><sub>Lexer · Parser · AST</sub>"] 
-        --> B["IR<br/><sub>Three‑Address Code</sub>"]
-        --> C["Backend<br/><sub>Lowering to Classic BPF</sub>"]
-        --> D[".ccbpf Image<br/><sub>BPF · Strings · Maps</sub>"]
-        --> E["BPF VM<br/><sub> Native  Hooks</sub>"]
+  A["Frontend<br/><sub>Lexer · Parser · AST</sub>"] 
+    --> B["IR<br/><sub>Three‑Address Code</sub>"]
+    --> C["Backend<br/><sub>Lowering to Classic BPF</sub>"]
+    --> D[".ccbpf Image<br/><sub>BPF · Strings · Maps</sub>"]
+    --> E["BPF VM<br/><sub> Native  Hooks</sub>"]
 
 ```
 
@@ -34,15 +34,15 @@ In short:
 
 # ccbpf vs. Linux eBPF
 
-| Feature      | Linux eBPF      | ccbpf                      |
+| Feature    | Linux eBPF    | ccbpf            |
 | ------------ | --------------- | -------------------------- |
-| Runtime      | Linux kernel    | MCU / RTOS / bare‑metal    |
-| Complexity   | High            | Minimal                    |
-| Toolchain    | LLVM/Clang      | Built‑in C subset compiler |
-| Safety       | Verifier        | Language + VM limits       |
-| Program Type | Many            | Hook programs              |
-| Footprint    | MB‑level        | KB‑level                   |
-| Portability  | Linux‑dependent | Fully platform‑agnostic    |
+| Runtime    | Linux kernel  | MCU / RTOS / bare‑metal  |
+| Complexity   | High      | Minimal          |
+| Toolchain  | LLVM/Clang    | Built‑in C subset compiler |
+| Safety     | Verifier    | Language + VM limits     |
+| Program Type | Many      | Hook programs        |
+| Footprint  | MB‑level    | KB‑level           |
+| Portability  | Linux‑dependent | Fully platform‑agnostic  |
 
 **eBPF makes Linux programmable;
  ccbpf brings the same idea to MCUs.**
