@@ -1,9 +1,8 @@
 #ifndef CONTROLFLOW_H
 #define CONTROLFLOW_H
 
-#include "bpf_builder.h"
-
-#include "layout.h"
+#include "bpf_builder.h" //NOTE - Include bpf_builder.h for the definition of bpf_builder and related functions.
+#include "layout.h" //NOTE - Include layout.h for the definition of backend_layout.
 
 /** ANCHOR - Structure to represent a pending jump instruction.
  * @param insn - The index of the instruction in the instruction array.
