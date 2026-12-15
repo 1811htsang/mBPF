@@ -22,6 +22,7 @@
 
 #include <stdint.h>
 #include <stdio.h>
+
 //SECTION The instruction encondings.
 
 //SECTION - instruction classes
@@ -90,7 +91,7 @@
 #define   BPF_MISCOP(code) ((code) & 0xf8)//NOTE - The miscellaneous operation to be performed is determined by bits 3, 4, 5, 6, and 7 of the code.
 #define		BPF_TAX		0x00                  //NOTE - Transfer the value in the accumulator (A) to the index register (X).
 #define		BPF_TXA		0x80                  //NOTE - Transfer the value in the index register (X) to the accumulator (A).
-#define   BPF_COP  0x40   //NOTE - Custom operation.
+#define   BPF_COP   0x40                  //NOTE - Custom operation.
 
 //!SECTION
 
