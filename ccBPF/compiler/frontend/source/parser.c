@@ -1,24 +1,15 @@
-#include "parser.h"
-#include "inter.h"
-#include "mg_alloc.h"
-#include "hashmap.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 
-#define COMPILER_DEBUG_ENABLED 0
+#include "inter.h"
+#include "parser.h"
 
-static void compiler_debug(const char *fmt, ...)
-{
-#if COMPILER_DEBUG_ENABLED
-  va_list ap;
-  va_start(ap, fmt);
-  vprintf(fmt, ap);
-  va_end(ap);
-#else
-  (void)fmt;
-#endif
-}
+#include "hashmap.h"
+
+#include "mg_alloc.h"
+
+#include "region.h"
 
 extern struct Type   *Type_Int;
 extern struct Type   *Type_Bool;
@@ -26,7 +17,6 @@ extern struct Type   *Type_Byte;
 extern struct Type   *Type_Short;
 extern struct Constant *Constant_true;
 extern struct Constant *Constant_false;
-
 
 struct NativeDecl {
   const char *name;
@@ -36,8 +26,7 @@ struct NativeDecl {
 
 struct hashmap native_decl_table; 
 
-void native_decl_register(const char *name, int id, int argc)
-{
+void native_decl_register(const char *name, int id, int argc) {
   struct NativeDecl *d = mg_region_alloc(longterm_region, sizeof(*d));
   d->name = region_strdup(name);
   d->id   = id;
@@ -46,8 +35,7 @@ void native_decl_register(const char *name, int id, int argc)
   hashmap_put(&native_decl_table, (void*)d->name, d);
 }
 
-static struct Type *basic_type_from_token(struct lexer_token *tok)
-{
+static struct Type *basic_type_from_token(struct lexer_token *tok) {
   if (!tok || !tok->lexeme) return NULL;
   if (strcmp(tok->lexeme, "int") == 0)   return Type_Int;
   if (strcmp(tok->lexeme, "bool") == 0)  return Type_Bool;
@@ -56,8 +44,7 @@ static struct Type *basic_type_from_token(struct lexer_token *tok)
   return NULL;
 }
 
-char *token_to_string(struct lexer_token *tok)
-{
+char *token_to_string(struct lexer_token *tok) {
   if (!tok) return region_strdup("<?>");
   if (tok->lexeme) return region_strdup(tok->lexeme);
 
@@ -108,33 +95,23 @@ char *token_to_string(struct lexer_token *tok)
   }
 }
 
-static void parser_move(struct Parser *p)
-{
+static void parser_move(struct Parser *p) {
   p->look = lexer_scan(p->lex);
-#if COMPILER_DEBUG_ENABLED
-  if (p->look) {
-    char *s = token_to_string(p->look);
-    compiler_debug("TOKEN: tag=%d, str=%s\n", p->look->tag, s);
-  }
-#endif
 }
 
-static void parser_error(struct Parser *p, const char *msg)
-{
+static void parser_error(struct Parser *p, const char *msg) {
   fprintf(stderr, "near line %d: %s \n", p->lex->line, msg);
   exit(1);
 }
 
-static void parser_match(struct Parser *p, int tag)
-{
+static void parser_match(struct Parser *p, int tag) {
   if (p->look->tag == tag)
     parser_move(p);
   else
     parser_error(p, "syntax error");
 }
 
-struct Parser *parser_new(struct lexer *lex)
-{
+struct Parser *parser_new(struct lexer *lex) {
   hashmap_init(&native_decl_table, 16, HASHMAP_KEY_STRING);
   struct Parser *p = mg_region_alloc(longterm_region, sizeof(struct Parser));
   p->lex  = lex;
@@ -144,8 +121,7 @@ struct Parser *parser_new(struct lexer *lex)
   return p;
 }
 
-static void parser_struct_decl(struct Parser *p)
-{
+static void parser_struct_decl(struct Parser *p) {
   parser_match(p, STRUCT);
 
   if (p->look->tag != ID || !p->look->lexeme)
@@ -187,8 +163,7 @@ static void parser_struct_decl(struct Parser *p)
   env_put_type(p->top, name, (struct Type *)st);
 }
 
-struct Access *parser_field(struct Parser *p, struct Expr *base, struct lexer_token *field_tok)
-{
+struct Access *parser_field(struct Parser *p, struct Expr *base, struct lexer_token *field_tok) {
   if (base->base.tag == TAG_ID) {
     struct Id *id = (struct Id *)base;
 
@@ -232,8 +207,7 @@ struct Access *parser_field(struct Parser *p, struct Expr *base, struct lexer_to
   return NULL;
 }
 
-struct Stmt *parser_block(struct Parser *p)
-{
+struct Stmt *parser_block(struct Parser *p) {
   parser_match(p, LBRACE);
   struct Env *saved = p->top;
   p->top = env_new(p->top);
@@ -242,15 +216,10 @@ struct Stmt *parser_block(struct Parser *p)
   parser_match(p, RBRACE);
   p->top = saved;
 
-  compiler_debug("[PP] block root stmt=%p tag=%d\n",
-           (void *)s,
-           s ? s->base.tag : -1);
-
   return s;
 }
 
-static void parser_block_gen(struct Parser *p, int begin, int after)
-{
+static void parser_block_gen(struct Parser *p, int begin, int after) {
   parser_match(p, LBRACE);
   struct Env *saved = p->top;
   p->top = env_new(p->top);
@@ -259,10 +228,6 @@ static void parser_block_gen(struct Parser *p, int begin, int after)
 
   while (p->look && p->look->tag != RBRACE && p->look->tag != 0) {
     struct Stmt *s = parser_stmt(p);
-
-    compiler_debug("[PP] block stmt=%p tag=%d\n",
-             (void *)s,
-             s ? s->base.tag : -1);
 
     if (s && s->base.gen) {
       s->base.gen((struct Node *)s, begin, after);
@@ -274,8 +239,7 @@ static void parser_block_gen(struct Parser *p, int begin, int after)
   p->top = saved;
 }
 
-static void parse_hook_function_gen(struct Parser *p, int begin, int after)
-{
+static void parse_hook_function_gen(struct Parser *p, int begin, int after) {
   if (p->look->tag != BASIC || strcmp(p->look->lexeme, "int") != 0)
     parser_error(p, "program must start with int hook(...)");
   parser_move(p);
@@ -311,8 +275,7 @@ static void parse_hook_function_gen(struct Parser *p, int begin, int after)
   parser_block_gen(p, begin, after);
 }
 
-void parser_program(struct Parser *p)
-{
+void parser_program(struct Parser *p) {
   while (p->look->tag == STRUCT) {
     parser_struct_decl(p);
     mg_region_reset(frontend_region);
@@ -326,8 +289,7 @@ void parser_program(struct Parser *p)
   node_emitlabel(after);
 }
 
-void parser_decls(struct Parser *p)
-{
+void parser_decls(struct Parser *p) {
   while (p->look->tag == BASIC || p->look->tag == STRUCT) {
     if (p->look->tag == BASIC) {
       struct Type *tp = parser_type(p);
@@ -394,12 +356,10 @@ void parser_decls(struct Parser *p)
   }
 }
 
-struct Type *parser_type(struct Parser *p)
-{
+struct Type *parser_type(struct Parser *p) {
   if (p->look->tag == BASIC &&
     p->look->lexeme &&
-    strcmp(p->look->lexeme, "unsigned") == 0)
-  {
+    strcmp(p->look->lexeme, "unsigned") == 0) {
     parser_match(p, BASIC);
 
     if (p->look->tag != BASIC || !p->look->lexeme)
@@ -421,8 +381,7 @@ struct Type *parser_type(struct Parser *p)
 
     if (p->look->tag == BASIC &&
       p->look->lexeme &&
-      strcmp(p->look->lexeme, "int") == 0)
-    {
+      strcmp(p->look->lexeme, "int") == 0) {
       parser_error(p, "unexpected 'int' after 'unsigned' type");
     }
 
@@ -472,8 +431,7 @@ struct Type *parser_type(struct Parser *p)
   return NULL;
 }
 
-struct Type *parser_dims(struct Parser *p, struct Type *base)
-{
+struct Type *parser_dims(struct Parser *p, struct Type *base) {
   parser_match(p, LBRACKET);
   struct lexer_token *tok = p->look;
   parser_match(p, NUM);
@@ -488,8 +446,7 @@ struct Type *parser_dims(struct Parser *p, struct Type *base)
   return (struct Type *)arr;
 }
 
-struct Stmt *parser_stmts(struct Parser *p)
-{
+struct Stmt *parser_stmts(struct Parser *p) {
   struct Stmt *result = Stmt_Null;
 
   while (p->look && p->look->tag != RBRACE && p->look->tag != 0) {
@@ -505,8 +462,7 @@ struct Stmt *parser_stmts(struct Parser *p)
   return result;
 }
 
-struct Stmt *parser_stmt(struct Parser *p)
-{
+struct Stmt *parser_stmt(struct Parser *p) {
   struct Expr *x;
   struct Stmt *s1, *s2;
 
@@ -557,8 +513,7 @@ struct Stmt *parser_stmt(struct Parser *p)
   }
 }
 
-struct Stmt *parser_assign(struct Parser *p)
-{
+struct Stmt *parser_assign(struct Parser *p) {
   struct Stmt *s;
   struct lexer_token *t = p->look;
 
@@ -599,8 +554,7 @@ struct Stmt *parser_assign(struct Parser *p)
   return s;
 }
 
-struct Expr *parser_bool(struct Parser *p)
-{
+struct Expr *parser_bool(struct Parser *p) {
   struct Expr *x = parser_join(p);
   while (p->look->tag == OR) {
     struct lexer_token *tok = p->look;
@@ -610,8 +564,7 @@ struct Expr *parser_bool(struct Parser *p)
   return x;
 }
 
-struct Expr *parser_bitor(struct Parser *p)
-{
+struct Expr *parser_bitor(struct Parser *p) {
   struct Expr *x = parser_rel(p);
 
   while (p->look->tag == OR_BIT) {
@@ -623,8 +576,7 @@ struct Expr *parser_bitor(struct Parser *p)
   return x;
 }
 
-struct Expr *parser_bitand(struct Parser *p)
-{
+struct Expr *parser_bitand(struct Parser *p) {
   struct Expr *x = parser_bitor(p);
 
   while (p->look->tag == AND_BIT) {
@@ -636,8 +588,7 @@ struct Expr *parser_bitand(struct Parser *p)
   return x;
 }
 
-struct Expr *parser_join(struct Parser *p)
-{
+struct Expr *parser_join(struct Parser *p) {
   struct Expr *x = parser_bitand(p);
   while (p->look->tag == AND) {
     struct lexer_token *tok = p->look;
@@ -647,8 +598,7 @@ struct Expr *parser_join(struct Parser *p)
   return x;
 }
 
-struct Expr *parser_rel(struct Parser *p)
-{
+struct Expr *parser_rel(struct Parser *p) {
   struct Expr *x = parser_expr(p);
 
   switch (p->look->tag) {
@@ -667,8 +617,7 @@ struct Expr *parser_rel(struct Parser *p)
   }
 }
 
-struct Expr *parser_expr(struct Parser *p)
-{
+struct Expr *parser_expr(struct Parser *p) {
   struct Expr *x = parser_term(p);
   while (p->look->tag == PLUS || p->look->tag == MINUS) {
     struct lexer_token *tok = p->look;
@@ -678,8 +627,7 @@ struct Expr *parser_expr(struct Parser *p)
   return x;
 }
 
-struct Expr *parser_term(struct Parser *p)
-{
+struct Expr *parser_term(struct Parser *p) {
   struct Expr *x = parser_unary(p);
   while (p->look->tag == STAR || p->look->tag == SLASH || p->look->tag == MOD) {
     struct lexer_token *tok = p->look;
@@ -689,8 +637,7 @@ struct Expr *parser_term(struct Parser *p)
   return x;
 }
 
-struct Expr *parser_postfix(struct Parser *p)
-{
+struct Expr *parser_postfix(struct Parser *p) {
   struct Expr *e = parser_factor(p);
 
   for (;;) {
@@ -721,8 +668,7 @@ struct Expr *parser_postfix(struct Parser *p)
   return e;
 }
 
-struct Expr *parser_unary(struct Parser *p)
-{
+struct Expr *parser_unary(struct Parser *p) {
   if (p->look->tag == AND_BIT) {
     parser_move(p);
 
@@ -751,8 +697,7 @@ struct Expr *parser_unary(struct Parser *p)
   return parser_postfix(p);
 }
 
-struct Expr *parser_factor(struct Parser *p)
-{
+struct Expr *parser_factor(struct Parser *p) {
   struct Expr *x = NULL;
 
   switch (p->look->tag) {
@@ -873,8 +818,7 @@ struct Expr *parser_factor(struct Parser *p)
   }
 }
 
-struct Access *parser_offset(struct Parser *p, struct Id *a)
-{
+struct Access *parser_offset(struct Parser *p, struct Id *a) {
   parser_match(p, LBRACKET);
   struct Expr *idx = parser_bool(p);
   parser_match(p, RBRACKET);

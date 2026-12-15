@@ -1,7 +1,11 @@
 #include <memory.h>
-#include "symbols.h"
-#include "heap.h"
+
 #include "lexer.h"
+#include "symbols.h"
+
+#include "heap.h"
+
+#include "region.h"
 
 #define ALL_MAP_SIZE 32
 #define STRUCT_MAP_SIZE 32
@@ -16,24 +20,21 @@ static void track_hashmap(struct hashmap *h) {
   all_hashmaps[hashmap_count++] = h;
 }
 
-static char *sym_strdup(const char *s)
-{
+static char *sym_strdup(const char *s) {
   size_t n = strlen(s) + 1;
   char *p = mg_region_alloc(longterm_region, n);
   memcpy(p, s, n);
   return p;
 }
 
-struct Type *type_new(enum type_tag tag, int width)
-{
+struct Type *type_new(enum type_tag tag, int width) {
   struct Type *t = mg_region_alloc(longterm_region, sizeof(struct Type));
   t->tag = tag;
   t->width = width;
   return t;
 }
 
-struct Array *array_new(struct Type *of, int size)
-{
+struct Array *array_new(struct Type *of, int size) {
   struct Array *a = mg_region_alloc(longterm_region,sizeof(struct Array));
   a->base.tag = TYPE_ARRAY;
   a->base.width = of->width * size;
@@ -42,8 +43,7 @@ struct Array *array_new(struct Type *of, int size)
   return a;
 }
 
-struct FuncType *func_new(struct Type *ret, struct Type **params, int count)
-{
+struct FuncType *func_new(struct Type *ret, struct Type **params, int count) {
   struct FuncType *f = mg_region_alloc(longterm_region,sizeof(struct FuncType));
   f->base.tag = TYPE_FUNC;
   f->base.width = 0;
@@ -53,8 +53,7 @@ struct FuncType *func_new(struct Type *ret, struct Type **params, int count)
   return f;
 }
 
-struct PtrType *ptr_new(struct Type *to)
-{
+struct PtrType *ptr_new(struct Type *to) {
   struct PtrType *p = mg_region_alloc(longterm_region,sizeof(struct PtrType));
   p->base.tag = TYPE_PTR;
   p->base.width = sizeof(void *);
@@ -62,8 +61,7 @@ struct PtrType *ptr_new(struct Type *to)
   return p;
 }
 
-struct StructType *struct_new(void)
-{
+struct StructType *struct_new(void) {
   struct StructType *s = mg_region_alloc(longterm_region,sizeof(struct StructType));
   s->base.tag = TYPE_STRUCT;
   s->base.width = 0;
@@ -72,8 +70,7 @@ struct StructType *struct_new(void)
   return s;
 }
 
-struct EnumType *enum_new(void)
-{
+struct EnumType *enum_new(void) {
   struct EnumType *e = mg_region_alloc(longterm_region,sizeof(struct EnumType));
   e->base.tag = TYPE_ENUM;
   e->base.width = sizeof(int);
@@ -82,8 +79,7 @@ struct EnumType *enum_new(void)
   return e;
 }
 
-struct Env *env_new(struct Env *prev)
-{
+struct Env *env_new(struct Env *prev) {
   struct Env *env = mg_region_alloc(longterm_region,sizeof(struct Env));
   hashmap_init(&env->vars, ENV_VAR_MAP_SIZE, HASHMAP_KEY_STRING);
   track_hashmap(&env->vars);
@@ -94,20 +90,17 @@ struct Env *env_new(struct Env *prev)
   return env;
 }
 
-void env_put_var(struct Env *env, const char *name, struct Id *id)
-{
+void env_put_var(struct Env *env, const char *name, struct Id *id) {
   char *k = sym_strdup(name);
   hashmap_put(&env->vars, k, id);
 }
 
-void env_put_type(struct Env *env, const char *name, struct Type *type)
-{
+void env_put_type(struct Env *env, const char *name, struct Type *type) {
   char *k = sym_strdup(name);
   hashmap_put(&env->types, k, type);
 }
 
-struct Id *env_get_var(struct Env *env, const char *name)
-{
+struct Id *env_get_var(struct Env *env, const char *name) {
   for (; env; env = env->prev) {
     struct Id *id = hashmap_get(&env->vars, (void *)name);
     if (id) return id;
@@ -115,8 +108,7 @@ struct Id *env_get_var(struct Env *env, const char *name)
   return NULL;
 }
 
-struct Type *env_get_type(struct Env *env, const char *name)
-{
+struct Type *env_get_type(struct Env *env, const char *name) {
   for (; env; env = env->prev) {
     struct Type *t = hashmap_get(&env->types, (void *)name);
     if (t) return t;
@@ -124,8 +116,7 @@ struct Type *env_get_type(struct Env *env, const char *name)
   return NULL;
 }
 
-int type_equal(struct Type *a, struct Type *b)
-{
+int type_equal(struct Type *a, struct Type *b) {
   if (a->tag != b->tag)
     return 0;
 
@@ -164,8 +155,7 @@ int type_equal(struct Type *a, struct Type *b)
   return 0;
 }
 
-void symbol_destroy(void)
-{
+void symbol_destroy(void) {
   for (int i = 0; i < hashmap_count; i++) {
     if (!all_hashmaps[i]) {
       break;

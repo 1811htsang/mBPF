@@ -1,10 +1,13 @@
+#include <ctype.h>
+#include <string.h>
+
 #include "lexer.h"
 #include "heap.h"
 #include "parser.h"
 #include "inter.h"
 #include "symbols.h"
-#include <ctype.h>
-#include <string.h>
+
+#include "region.h"
 
 #define LEXER_MAP_SIZE 16
 
@@ -17,23 +20,20 @@ static const char *lexer_buf = NULL;
 static size_t lexer_len = 0;
 static size_t lexer_pos = 0;
 
-void lexer_set_input_buffer(const char *buf, size_t len)
-{
+void lexer_set_input_buffer(const char *buf, size_t len) {
   lexer_buf = buf;
   lexer_len = len;
   lexer_pos = 0;
 }
 
-char reader_next_char(void)
-{
+char reader_next_char(void) {
   if (!lexer_buf || lexer_pos >= lexer_len)
     return '\0';
 
   return lexer_buf[lexer_pos++];
 }
 
-static struct lexer_token *new_lexer_token_word(const char *lexeme, int tag)
-{
+static struct lexer_token *new_lexer_token_word(const char *lexeme, int tag) {
   struct lexer_token *t = mg_region_alloc(longterm_region, sizeof(*t));
   t->tag = tag;
 
@@ -45,8 +45,7 @@ static struct lexer_token *new_lexer_token_word(const char *lexeme, int tag)
   return t;
 }
 
-static struct lexer_token *new_lexer_token_num(int v)
-{
+static struct lexer_token *new_lexer_token_num(int v) {
   struct lexer_token *t = mg_region_alloc(longterm_region, sizeof(*t));
   if (!t)
     return NULL;
@@ -55,8 +54,7 @@ static struct lexer_token *new_lexer_token_num(int v)
   return t;
 }
 
-static struct lexer_token *new_lexer_token_char(int tag, char ch)
-{
+static struct lexer_token *new_lexer_token_char(int tag, char ch) {
   struct lexer_token *t = mg_region_alloc(longterm_region, sizeof(*t));
   if (!t)
     return NULL;
@@ -65,18 +63,15 @@ static struct lexer_token *new_lexer_token_char(int tag, char ch)
   return t;
 }
 
-void lexer_reserve(struct lexer *lex, const char *lexeme, int tag)
-{
+void lexer_reserve(struct lexer *lex, const char *lexeme, int tag) {
   hashmap_put(&lex->words, (void *)lexeme, (void *)(intptr_t)tag);
 }
 
-static void readch(struct lexer *lex)
-{
+static void readch(struct lexer *lex) {
   lex->peek = reader_next_char();
 }
 
-void lexer_init(struct lexer *lex)
-{
+void lexer_init(struct lexer *lex) {
   hashmap_init(&lex->words, LEXER_MAP_SIZE, HASHMAP_KEY_STRING);
 
   lex->line = 1;
@@ -97,8 +92,7 @@ void lexer_init(struct lexer *lex)
   lexer_reserve(lex, "struct", STRUCT);
 }
 
-void compiler_init(uint8_t region_bit, uint32_t cap, uint32_t string_cap, uint32_t ir_cap)
-{
+void compiler_init(uint8_t region_bit, uint32_t cap, uint32_t string_cap, uint32_t ir_cap) {
   frontend_region = mg_region_create_pool(region_bit);
   longterm_region = mg_region_create_bump(cap);
   string_region = mg_region_create_bump(string_cap);
@@ -107,8 +101,7 @@ void compiler_init(uint8_t region_bit, uint32_t cap, uint32_t string_cap, uint32
   init_constant_singletons();
 }
 
-void frontend_destroy(struct lexer *lex)
-{
+void frontend_destroy(struct lexer *lex) {
   hashmap_destroy(&lex->words);
   hashmap_destroy(&native_decl_table);
   symbol_destroy();
@@ -116,8 +109,7 @@ void frontend_destroy(struct lexer *lex)
   mg_region_destroy(longterm_region);
 }
 
-static int readch_match(struct lexer *lex, char c)
-{
+static int readch_match(struct lexer *lex, char c) {
   readch(lex);
   if (lex->peek != c)
     return 0;
@@ -125,8 +117,7 @@ static int readch_match(struct lexer *lex, char c)
   return 1;
 }
 
-struct lexer_token *lexer_scan(struct lexer *lex)
-{
+struct lexer_token *lexer_scan(struct lexer *lex) {
   for (;; readch(lex)) {
     if (lex->peek == ' ' || lex->peek == '\t') {
       continue;

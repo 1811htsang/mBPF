@@ -1,59 +1,47 @@
-#include "inter.h"
-#include "ir.h"
-#include "parser.h"
-#include "heap.h"
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 
-#define COMPILER_DEBUG_ENABLED 0
+#include "inter.h" 
+#include "parser.h"
 
-static void compiler_debug(const char *fmt, ...)
-{
-#if COMPILER_DEBUG_ENABLED
-  va_list ap;
-  va_start(ap, fmt);
-  vprintf(fmt, ap);
-  va_end(ap);
-#else
-  (void)fmt;
-#endif
-}
+#include "ir.h"
+
+#include "heap.h"
+
+#include "region.h"
 
 static struct Type TYPE_INT_OBJ   = { TYPE_INT,   4 };
 static struct Type TYPE_BOOL_OBJ  = { TYPE_BOOL,  1 };
-static struct Type TYPE_BYTE_OBJ = { TYPE_CHAR, 1 };
+static struct Type TYPE_BYTE_OBJ  = { TYPE_CHAR, 1 };
 static struct Type TYPE_SHORT_OBJ = { TYPE_SHORT, 2 };
 
 struct Type *Type_Short = &TYPE_SHORT_OBJ;
-struct Type *Type_Byte = &TYPE_BYTE_OBJ;
+struct Type *Type_Byte  = &TYPE_BYTE_OBJ;
 struct Type *Type_Int   = &TYPE_INT_OBJ;
 struct Type *Type_Bool  = &TYPE_BOOL_OBJ;
 
 static int temp_count = 1;
-int new_temp(void)
-{
+
+int new_temp(void) {
   return temp_count++;
 }
 
-char *region_strdup(const char *s)
-{
+char *region_strdup(const char *s) {
   size_t n = strlen(s) + 1;
   char *p = mg_region_alloc(longterm_region, n);
   memcpy(p, s, n);
   return p;
 }
 
-char *region_mg_strdup(const char *s)
-{
+char *region_mg_strdup(const char *s) {
   size_t n = strlen(s) + 1;
   char *p = mg_region_alloc(longterm_region, n);
   memcpy(p, s, n);
   return p;
 }
 
-static struct Type *type_max(struct Type *a, struct Type *b)
-{
+static struct Type *type_max(struct Type *a, struct Type *b) {
   if (!a || !b) return NULL;
 
   if (a->tag == TYPE_INT || b->tag == TYPE_INT)
@@ -66,8 +54,7 @@ static struct Type *type_max(struct Type *a, struct Type *b)
 
 static int g_labels = 0;
 
-struct Node *node_new(void)
-{
+struct Node *node_new(void) {
   struct Node *n = mg_region_alloc(longterm_region,sizeof(struct Node));
   n->lexline  = 0;
   n->gen    = NULL;
@@ -76,20 +63,17 @@ struct Node *node_new(void)
   return n;
 }
 
-void node_error(struct Node *self, const char *msg)
-{
+void node_error(struct Node *self, const char *msg) {
   fprintf(stderr, "near line %d: %s\n",
       self ? self->lexline : -1, msg);
   exit(1);
 }
 
-int node_newlabel(void)
-{
+int node_newlabel(void) {
   return ++g_labels;
 }
 
-void node_emitlabel(int i)
-{
+void node_emitlabel(int i) {
   printf("L%d:\n", i);
 
   struct IR ir = {0};
@@ -98,22 +82,11 @@ void node_emitlabel(int i)
   ir_emit(ir);
 }
 
-void node_emit(const char *fmt, ...)
-{
-#if COMPILER_DEBUG_ENABLED
-  va_list ap;
-  va_start(ap, fmt);
-  printf("\t");
-  vprintf(fmt, ap);
-  printf("\n");
-  va_end(ap);
-#else
+void node_emit(const char *fmt, ...) {
   (void)fmt;
-#endif
 }
 
-static void node_emit_jumps(const char *test, int t, int f)
-{
+static void node_emit_jumps(const char *test, int t, int f) {
   if (t != 0 && f != 0) {
     node_emit("if %s goto L%d", test, t);
     node_emit("goto L%d", f);
@@ -128,23 +101,21 @@ static struct Node *expr_gen(struct Node *self);
 static void     expr_jumping(struct Node *self, int t, int f);
 static char    *expr_tostring(struct Node *self);
 
-struct Expr *expr_new(struct lexer_token *tok, struct Type *type)
-{
+struct Expr *expr_new(struct lexer_token *tok, struct Type *type) {
   struct Expr *e = mg_region_alloc(longterm_region,sizeof(struct Expr));
   e->op   = tok;
   e->type = type;
 
   e->temp_no = 0;
 
-  e->base.gen    = (void *)expr_gen;
-  e->base.jumping  = expr_jumping;
-  e->base.tostring = expr_tostring;
+  e->base.gen       = (void *)expr_gen;
+  e->base.jumping   = expr_jumping;
+  e->base.tostring  = expr_tostring;
 
   return e;
 }
 
-static struct Node *expr_gen(struct Node *self)
-{
+static struct Node *expr_gen(struct Node *self) {
   struct Expr *e = (struct Expr *)self;
 
   if (e->temp_no == 0)
@@ -285,22 +256,19 @@ static struct Node *expr_gen(struct Node *self)
   return self;
 }
 
-static void expr_jumping(struct Node *self, int t, int f)
-{
+static void expr_jumping(struct Node *self, int t, int f) {
   char *s = self->tostring(self);
   node_emit_jumps(s, t, f);
 }
 
-static char *expr_tostring(struct Node *self)
-{
+static char *expr_tostring(struct Node *self) {
   struct Expr *e = (struct Expr *)self;
   return token_to_string(e->op);
 }
 
 static struct Node *expr_gen(struct Node *self);
 
-static struct Node *ctxexpr_gen(struct Node *self)
-{
+static struct Node *ctxexpr_gen(struct Node *self) {
   struct CtxExpr *c = (struct CtxExpr *)self;
   struct Expr *e = &c->base;
 
@@ -317,8 +285,7 @@ static struct Node *ctxexpr_gen(struct Node *self)
   return self;
 }
 
-static char *ctxexpr_tostring(struct Node *self)
-{
+static char *ctxexpr_tostring(struct Node *self) {
   struct CtxExpr *c = (struct CtxExpr *)self;
 
   char *buf = mg_region_alloc(longterm_region,32);
@@ -326,8 +293,7 @@ static char *ctxexpr_tostring(struct Node *self)
   return buf;
 }
 
-struct Expr *ctx_load_expr_new(int offset)
-{
+struct Expr *ctx_load_expr_new(int offset) {
   struct CtxExpr *c = mg_region_alloc(longterm_region,sizeof(struct CtxExpr));
 
   c->base.base.tag = TAG_CTX;
@@ -346,8 +312,7 @@ struct Expr *ctx_load_expr_new(int offset)
 }
 
 /* Return */
-static void return_gen(struct Node *self, int b, int a)
-{
+static void return_gen(struct Node *self, int b, int a) {
   struct Return *r = (struct Return *)self;
 
   expr_gen((struct Node *)r->expr);
@@ -356,12 +321,10 @@ static void return_gen(struct Node *self, int b, int a)
   ir.op   = IR_RET;
   ir.src1 = r->expr->temp_no;
 
-  compiler_debug("[IR] EMIT RET t%d\n", ir.src1);
   ir_emit(ir);
 }
 
-struct Return *return_new(struct Expr *expr)
-{
+struct Return *return_new(struct Expr *expr) {
   struct Return *r = mg_region_alloc(longterm_region,sizeof(struct Return));
   r->expr = expr;
 
@@ -370,8 +333,7 @@ struct Return *return_new(struct Expr *expr)
   return r;
 }
 
-static char *builtin_tostring(struct Node *self)
-{
+static char *builtin_tostring(struct Node *self) {
   struct BuiltinCall *b = (struct BuiltinCall *)self;
   char *name = token_to_string(b->base.op);
 
@@ -389,11 +351,10 @@ static char *builtin_tostring(struct Node *self)
   return buf;
 }
 
-struct BuiltinCall *builtin_call_new(const char *name,
-                   int native_id,
-                   int argc,
-                   struct Expr **args)
-{
+struct BuiltinCall *builtin_call_new(
+  const char *name, int native_id,
+  int argc, struct Expr **args
+) {
   struct BuiltinCall *b = mg_region_alloc(longterm_region, sizeof(*b));
 
   b->base.base.tag    = TAG_BUILTIN_CALL;
@@ -423,8 +384,7 @@ struct BuiltinCall *builtin_call_new(const char *name,
 struct Stmt *Stmt_Null    = NULL;
 struct Stmt *Stmt_Enclosing = NULL;
 
-struct Stmt *stmt_new(void)
-{
+struct Stmt *stmt_new(void) {
   struct Stmt *s = mg_region_alloc(longterm_region,sizeof(struct Stmt));
   s->after = 0;
   s->base.gen    = NULL;
@@ -433,23 +393,20 @@ struct Stmt *stmt_new(void)
   return s;
 }
 
-void init_stmt_singletons(void)
-{
+void init_stmt_singletons(void) {
   Stmt_Null = mg_region_alloc(longterm_region, sizeof(struct Stmt));
   memset(Stmt_Null, 0, sizeof(struct Stmt));
   Stmt_Enclosing = Stmt_Null;
 }
 
-static char *ctx_ptr_tostring(struct Node *self)
-{
+static char *ctx_ptr_tostring(struct Node *self) {
   struct CtxPtrExpr *p = (struct CtxPtrExpr *)self;
   char *buf = mg_region_alloc(longterm_region,32);
   snprintf(buf, 32, "&ctx[%d]", p->base_offset);
   return buf;
 }
 
-struct CtxPtrExpr *ctx_ptr_new(int base_offset, struct Type *ty)
-{
+struct CtxPtrExpr *ctx_ptr_new(int base_offset, struct Type *ty) {
   struct CtxPtrExpr *p = mg_region_alloc(longterm_region,sizeof(*p));
 
   p->base.base.tag    = TAG_CTX_PTR;
@@ -473,8 +430,7 @@ struct Constant *Constant_false = NULL;
 static char *constant_tostring(struct Node *self);
 static void  constant_jumping(struct Node *self, int t, int f);
 
-struct Constant *constant_new(struct lexer_token *tok, struct Type *type)
-{
+struct Constant *constant_new(struct lexer_token *tok, struct Type *type) {
   struct Constant *c = mg_region_alloc(longterm_region,sizeof(struct Constant));
 
   c->base.op   = tok;
@@ -492,8 +448,7 @@ struct Constant *constant_new(struct lexer_token *tok, struct Type *type)
   return c;
 }
 
-struct Constant *constant_int(int value)
-{
+struct Constant *constant_int(int value) {
   struct lexer_token *tok = mg_region_alloc(longterm_region,sizeof(struct lexer_token));
   tok->tag   = NUM;
   tok->int_val = value;
@@ -501,8 +456,7 @@ struct Constant *constant_int(int value)
   return constant_new(tok, Type_Int);
 }
 
-void init_constant_singletons(void)
-{
+void init_constant_singletons(void) {
   static struct lexer_token tok_true  = { TRUE,  0, .lexeme = "true" };
   static struct lexer_token tok_false = { FALSE, 0, .lexeme = "false" };
 
@@ -513,7 +467,7 @@ void init_constant_singletons(void)
   Constant_true->base.type = Type_Bool;
   Constant_true->base.base.tag = TAG_CONSTANT;
   Constant_true->int_val = 1;
-  Constant_true->base.base.gen    = (void *)expr_gen;
+  Constant_true->base.base.gen      = (void *)expr_gen;
   Constant_true->base.base.jumping  = constant_jumping;
   Constant_true->base.base.tostring = constant_tostring;
 
@@ -521,19 +475,17 @@ void init_constant_singletons(void)
   Constant_false->base.type = Type_Bool;
   Constant_false->base.base.tag = TAG_CONSTANT;
   Constant_false->int_val = 0;
-  Constant_false->base.base.gen    = (void *)expr_gen;
-  Constant_false->base.base.jumping  = constant_jumping;
-  Constant_false->base.base.tostring = constant_tostring;
+  Constant_false->base.base.gen       = (void *)expr_gen;
+  Constant_false->base.base.jumping   = constant_jumping;
+  Constant_false->base.base.tostring  = constant_tostring;
 }
 
-static char *constant_tostring(struct Node *self)
-{
+static char *constant_tostring(struct Node *self) {
   struct Constant *c = (struct Constant *)self;
   return token_to_string(c->base.op);
 }
 
-static void constant_jumping(struct Node *self, int t, int f)
-{
+static void constant_jumping(struct Node *self, int t, int f) {
   struct Constant *c = (struct Constant *)self;
 
   if (c == Constant_true && t != 0) {
@@ -546,27 +498,24 @@ static void constant_jumping(struct Node *self, int t, int f)
   }
 }
 
-static char *op_tostring(struct Node *self)
-{
+static char *op_tostring(struct Node *self) {
   struct Op *o = (struct Op *)self;
   return token_to_string(o->base.op);
 }
 
-struct Op *op_new(struct lexer_token *tok, struct Type *type)
-{
+struct Op *op_new(struct lexer_token *tok, struct Type *type) {
   struct Op *o = mg_region_alloc(longterm_region,sizeof(struct Op));
   o->base.op   = tok;
   o->base.type = type;
 
-  o->base.base.gen    = (void *)expr_gen;
+  o->base.base.gen      = (void *)expr_gen;
   o->base.base.jumping  = expr_jumping;
   o->base.base.tostring = op_tostring;
 
   return o;
 }
 
-static char *arith_tostring(struct Node *self)
-{
+static char *arith_tostring(struct Node *self) {
   struct Arith *a = (struct Arith *)self;
 
   char *s1 = a->e1->base.tostring((struct Node *)a->e1);
@@ -579,8 +528,9 @@ static char *arith_tostring(struct Node *self)
   return buf;
 }
 
-struct Arith *arith_new(struct lexer_token *tok, struct Expr *e1, struct Expr *e2)
-{
+struct Arith *arith_new(
+  struct lexer_token *tok, struct Expr *e1, struct Expr *e2
+) {
   struct Arith *a = mg_region_alloc(longterm_region,sizeof(struct Arith));
 
   a->base.base.op   = tok;
@@ -601,8 +551,7 @@ struct Arith *arith_new(struct lexer_token *tok, struct Expr *e1, struct Expr *e
   return a;
 }
 
-static char *bitand_tostring(struct Node *self)
-{
+static char *bitand_tostring(struct Node *self) {
   struct BitAnd *b = (struct BitAnd *)self;
 
   char *s1 = b->e1->base.tostring((struct Node *)b->e1);
@@ -615,8 +564,9 @@ static char *bitand_tostring(struct Node *self)
   return buf;
 }
 
-struct BitAnd *bitand_new(struct lexer_token *tok, struct Expr *e1, struct Expr *e2)
-{
+struct BitAnd *bitand_new(
+  struct lexer_token *tok, struct Expr *e1, struct Expr *e2
+) {
   struct BitAnd *b = mg_region_alloc(longterm_region,sizeof(struct BitAnd));
 
   b->base.base.op   = tok;
@@ -635,8 +585,7 @@ struct BitAnd *bitand_new(struct lexer_token *tok, struct Expr *e1, struct Expr 
   return b;
 }
 
-static char *bitor_tostring(struct Node *self)
-{
+static char *bitor_tostring(struct Node *self) {
   struct BitOr *b = (struct BitOr *)self;
 
   char *s1 = b->e1->base.tostring((struct Node *)b->e1);
@@ -649,8 +598,9 @@ static char *bitor_tostring(struct Node *self)
   return buf;
 }
 
-struct BitOr *bitor_new(struct lexer_token *tok, struct Expr *e1, struct Expr *e2)
-{
+struct BitOr *bitor_new(
+  struct lexer_token *tok, struct Expr *e1, struct Expr *e2
+) {
   struct BitOr *b = mg_region_alloc(longterm_region,sizeof(struct BitOr));
 
   b->base.base.op   = tok;
@@ -669,8 +619,7 @@ struct BitOr *bitor_new(struct lexer_token *tok, struct Expr *e1, struct Expr *e
   return b;
 }
 
-static char *logical_tostring(struct Node *self)
-{
+static char *logical_tostring(struct Node *self) {
   struct Logical *l = (struct Logical *)self;
 
   char *s1 = l->e1->base.tostring((struct Node *)l->e1);
@@ -683,8 +632,9 @@ static char *logical_tostring(struct Node *self)
   return buf;
 }
 
-struct Logical *logical_new(struct lexer_token *tok, struct Expr *e1, struct Expr *e2)
-{
+struct Logical *logical_new(
+  struct lexer_token *tok, struct Expr *e1, struct Expr *e2
+) {
   struct Logical *l = mg_region_alloc(longterm_region,sizeof(struct Logical));
 
   l->base.op   = tok;
@@ -702,8 +652,7 @@ struct Logical *logical_new(struct lexer_token *tok, struct Expr *e1, struct Exp
   return l;
 }
 
-static void and_jumping(struct Node *self, int t, int f)
-{
+static void and_jumping(struct Node *self, int t, int f) {
   struct And *a = (struct And *)self;
 
   int label = f != 0 ? f : node_newlabel();
@@ -716,8 +665,9 @@ static void and_jumping(struct Node *self, int t, int f)
     node_emitlabel(label);
 }
 
-struct And *and_new(struct lexer_token *tok, struct Expr *e1, struct Expr *e2)
-{
+struct And *and_new(
+  struct lexer_token *tok, struct Expr *e1, struct Expr *e2
+) {
   struct And *a = mg_region_alloc(longterm_region,sizeof(struct And));
 
   a->base.base.op   = tok;
@@ -733,8 +683,7 @@ struct And *and_new(struct lexer_token *tok, struct Expr *e1, struct Expr *e2)
   return a;
 }
 
-static void or_jumping(struct Node *self, int t, int f)
-{
+static void or_jumping(struct Node *self, int t, int f) {
   struct Or *o = (struct Or *)self;
 
   int label = t != 0 ? t : node_newlabel();
@@ -747,8 +696,9 @@ static void or_jumping(struct Node *self, int t, int f)
     node_emitlabel(label);
 }
 
-struct Or *or_new(struct lexer_token *tok, struct Expr *e1, struct Expr *e2)
-{
+struct Or *or_new(
+  struct lexer_token *tok, struct Expr *e1, struct Expr *e2
+) {
   struct Or *o = mg_region_alloc(longterm_region,sizeof(struct Or));
 
   o->base.base.op   = tok;
@@ -764,15 +714,13 @@ struct Or *or_new(struct lexer_token *tok, struct Expr *e1, struct Expr *e2)
   return o;
 }
 
-static void not_jumping(struct Node *self, int t, int f)
-{
+static void not_jumping(struct Node *self, int t, int f) {
   struct Not *n = (struct Not *)self;
   n->base.e1->base.jumping((struct Node*)n->base.e1, f, t);
 }
 
 
-static char *not_tostring(struct Node *self)
-{
+static char *not_tostring(struct Node *self) {
   struct Not *n = (struct Not *)self;
 
   char *op = token_to_string(n->base.base.op);
@@ -785,8 +733,7 @@ static char *not_tostring(struct Node *self)
 }
 
 
-struct Not *not_new(struct lexer_token *tok, struct Expr *x)
-{
+struct Not *not_new(struct lexer_token *tok, struct Expr *x) {
   struct Not *n = mg_region_alloc(longterm_region,sizeof(struct Not));
 
   n->base.base.op   = tok;
@@ -802,8 +749,7 @@ struct Not *not_new(struct lexer_token *tok, struct Expr *x)
   return n;
 }
 
-static void rel_jumping(struct Node *self, int t, int f)
-{
+static void rel_jumping(struct Node *self, int t, int f) {
   struct Rel *r = (struct Rel *)self;
 
   expr_gen((struct Node *)r->base.e1);
@@ -866,8 +812,9 @@ static void rel_jumping(struct Node *self, int t, int f)
   node_emit_jumps(test, t, f);
 }
 
-struct Rel *rel_new(struct lexer_token *tok, struct Expr *e1, struct Expr *e2)
-{
+struct Rel *rel_new(
+  struct lexer_token *tok, struct Expr *e1, struct Expr *e2
+) {
   struct Rel *r = mg_region_alloc(longterm_region,sizeof(struct Rel));
 
   r->base.base.op   = tok;
@@ -899,8 +846,7 @@ struct Rel *rel_new(struct lexer_token *tok, struct Expr *e1, struct Expr *e2)
 char *string_pool[STRING_POOL_SIZE];
 int string_pool_count = 0;
 
-int intern_string(const char *s)
-{
+int intern_string(const char *s) {
   int id = string_pool_count++;
 
   size_t n = strlen(s) + 1;
@@ -911,13 +857,11 @@ int intern_string(const char *s)
   return id;
 }
 
-void string_count_stats()
-{
+void string_count_stats() {
   printf("string_pool_count:%u\r\n", string_pool_count);
 }
 
-static char *unescape_c_string(const char *s)
-{
+static char *unescape_c_string(const char *s) {
   size_t len = strlen(s);
   char *out = mg_region_alloc(longterm_region,len + 1);
   if (!out) return NULL;
@@ -962,8 +906,7 @@ static char *unescape_c_string(const char *s)
   return out;
 }
 
-struct Expr *string_literal_new(const char *s)
-{
+struct Expr *string_literal_new(const char *s) {
   struct StringLiteral *sl = mg_region_alloc(longterm_region,sizeof(*sl));
 
   sl->base.base.tag = TAG_STRING;
@@ -977,8 +920,7 @@ struct Expr *string_literal_new(const char *s)
   return (struct Expr *)sl;
 }
 
-static char *access_tostring(struct Node *self)
-{
+static char *access_tostring(struct Node *self) {
   struct Access *a = (struct Access *)self;
 
   char *arr = a->array->base.tostring((struct Node *)a->array);
@@ -990,8 +932,9 @@ static char *access_tostring(struct Node *self)
   return buf;
 }
 
-struct Access *access_new(struct Expr *array, struct Expr *index, struct Type *type)
-{
+struct Access *access_new(
+  struct Expr *array, struct Expr *index, struct Type *type
+) {
   struct Access *a = mg_region_alloc(longterm_region,sizeof(struct Access));
 
   a->base.base.op   = NULL;
@@ -1027,14 +970,14 @@ struct Id *id_new_from_name(const char *name, struct Type *ty, int offset)
   return id_new(tok, ty, offset);
 }
 
-static char *id_tostring(struct Node *self)
-{
+static char *id_tostring(struct Node *self) {
   struct Id *i = (struct Id *)self;
   return token_to_string(i->base.op);
 }
 
-struct Id *id_new(struct lexer_token *word, struct Type *type, int offset)
-{
+struct Id *id_new(
+  struct lexer_token *word, struct Type *type, int offset
+) {
   struct Id *id = mg_region_alloc(longterm_region,sizeof(*id));
 
   id->base.op   = word;
@@ -1056,8 +999,7 @@ struct Id *id_new(struct lexer_token *word, struct Type *type, int offset)
   return id;
 }
 
-static void seq_gen(struct Node *self, int b, int a)
-{
+static void seq_gen(struct Node *self, int b, int a) {
   struct Seq *s = (struct Seq *)self;
 
   if (s->s1 == Stmt_Null)
@@ -1072,8 +1014,7 @@ static void seq_gen(struct Node *self, int b, int a)
   }
 }
 
-struct Seq *seq_new(struct Stmt *s1, struct Stmt *s2)
-{
+struct Seq *seq_new(struct Stmt *s1, struct Stmt *s2) {
   struct Seq *s = mg_region_alloc(longterm_region,sizeof(struct Seq));
   s->s1 = s1;
   s->s2 = s2;
@@ -1083,8 +1024,7 @@ struct Seq *seq_new(struct Stmt *s1, struct Stmt *s2)
   return s;
 }
 
-static void if_gen(struct Node *self, int b, int a)
-{
+static void if_gen(struct Node *self, int b, int a) {
   struct If *i = (struct If *)self;
 
   int Lthen = node_newlabel();
@@ -1111,8 +1051,7 @@ static void if_gen(struct Node *self, int b, int a)
   node_emitlabel(Lend);
 }
 
-struct If *if_new(struct Expr *expr, struct Stmt *stmt)
-{
+struct If *if_new(struct Expr *expr, struct Stmt *stmt) {
   struct If *i = mg_region_alloc(longterm_region,sizeof(struct If));
 
   i->expr = expr;
@@ -1124,8 +1063,7 @@ struct If *if_new(struct Expr *expr, struct Stmt *stmt)
   return i;
 }
 
-static void else_gen(struct Node *self, int b, int a)
-{
+static void else_gen(struct Node *self, int b, int a) {
   struct Else *e = (struct Else *)self;
 
   int Lthen = node_newlabel();
@@ -1148,8 +1086,9 @@ static void else_gen(struct Node *self, int b, int a)
   node_emitlabel(Lend);
 }
 
-struct Else *else_new(struct Expr *expr, struct Stmt *s1, struct Stmt *s2)
-{
+struct Else *else_new(
+  struct Expr *expr, struct Stmt *s1, struct Stmt *s2
+) {
   struct Else *e = mg_region_alloc(longterm_region,sizeof(struct Else));
 
   e->expr  = expr;
@@ -1162,8 +1101,7 @@ struct Else *else_new(struct Expr *expr, struct Stmt *s1, struct Stmt *s2)
   return e;
 }
 
-static void set_gen(struct Node *self, int b, int a)
-{
+static void set_gen(struct Node *self, int b, int a) {
   struct Set *s = (struct Set *)self;
 
   expr_gen((struct Node *)s->expr);
@@ -1181,8 +1119,7 @@ static void set_gen(struct Node *self, int b, int a)
   node_emit("%s = %s", lhs, rhs);
 }
 
-struct Set *set_new(struct Id *id, struct Expr *expr)
-{
+struct Set *set_new(struct Id *id, struct Expr *expr) {
   struct Set *s = mg_region_alloc(longterm_region,sizeof(struct Set));
 
   s->id   = id;
@@ -1194,8 +1131,7 @@ struct Set *set_new(struct Id *id, struct Expr *expr)
   return s;
 }
 
-static void setelem_gen(struct Node *self, int b, int a)
-{
+static void setelem_gen(struct Node *self, int b, int a) {
   struct SetElem *s = (struct SetElem *)self;
 
   if (s->index->base.tag != TAG_CONSTANT) {
@@ -1224,8 +1160,7 @@ static void setelem_gen(struct Node *self, int b, int a)
   ir_emit(ir);
 }
 
-struct SetElem *setelem_new(struct Access *x, struct Expr *y)
-{
+struct SetElem *setelem_new(struct Access *x, struct Expr *y) {
   struct SetElem *s = mg_region_alloc(longterm_region,sizeof(struct SetElem));
 
   s->array = (struct Id *)x->array;
@@ -1241,8 +1176,7 @@ struct SetElem *setelem_new(struct Access *x, struct Expr *y)
   return s;
 }
 
-static char *unary_tostring(struct Node *self)
-{
+static char *unary_tostring(struct Node *self) {
   struct Unary *u = (struct Unary *)self;
 
   char *op = token_to_string(u->base.base.op);
@@ -1254,8 +1188,7 @@ static char *unary_tostring(struct Node *self)
   return buf;
 }
 
-struct Unary *unary_new(struct lexer_token *tok, struct Expr *expr)
-{
+struct Unary *unary_new(struct lexer_token *tok, struct Expr *expr) {
   struct Unary *u = mg_region_alloc(longterm_region,sizeof(struct Unary));
 
   u->base.base.op   = tok;
