@@ -39,7 +39,7 @@ void compiler_init(uint8_t region_bit,
 ```
 
 All AST / Type / IR nodes are allocated via `mg_region_alloc()` from the appropriate region.
- No fine‑grained `free` is performed; each region is destroyed as a whole when its phase ends.
+No fine‑grained `free` is performed; each region is destroyed as a whole when its phase ends.
 
 A region handle points to `mg_region`. Pool regions group allocations by block size; bump regions advance an offset within one buffer:
 
