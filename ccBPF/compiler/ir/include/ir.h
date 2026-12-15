@@ -2,8 +2,6 @@
 #define IR_H
 #include <stdarg.h>
 
-extern mg_region_handle ir_region;
-
 enum IR_Op {
   IR_NOP = 0,
 
