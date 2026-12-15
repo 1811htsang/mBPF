@@ -1,9 +1,10 @@
 #include <stdlib.h>
-#include "ir.h"
-#include "layout.h"
-#include "bpf_builder.h"
-#include "cbpf.h"  
 
+#include "cbpf.h"  
+#include "bpf_builder.h"
+#include "layout.h"
+
+#include "ir.h"
 
 void lower_move(
   const struct backend_layout *l,
