@@ -11,6 +11,7 @@
 // ANCHOR - Region declarations for memory management
 
 extern mg_region_handle backend_region;
+extern mg_region_handle string_region;
 extern mg_region_handle pack_region;
 
 /** ANCHOR - BPF builder structure

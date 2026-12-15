@@ -10,10 +10,6 @@ void init_constant_singletons(void);
 void init_stmt_singletons(void);
 char *region_strdup(const char *s);
 
-#define STRING_POOL_SIZE  128
-extern char *string_pool[STRING_POOL_SIZE];
-extern int   string_pool_count;
-
 void string_count_stats();
 
 enum NodeTag {

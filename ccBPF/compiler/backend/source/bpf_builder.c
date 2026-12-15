@@ -1,29 +1,31 @@
-#include "bpf_builder.h"
-#include "mg_alloc.h"
-#include "lexer.h"
-#include "inter.h"
 #include <string.h>
 #include <stdint.h>
+
+#include "bpf_builder.h" //NOTE - Include bpf_builder.h for the definition of bpf_builder and related functions.
+
+#include "region.h" //NOTE - Include region.h for memory allocation functions and region management.
+#include "mg_alloc.h" //NOTE - Include mg_alloc.h for memory allocation functions and region management.
+
+//ANCHOR - Declaration from extern regions in region.h
 
 mg_region_handle backend_region;
 mg_region_handle pack_region;
 
-void bpf_builder_init(struct bpf_builder *b, uint32_t cap)
-{
+void bpf_builder_init(struct bpf_builder *b, uint32_t cap) {
   backend_region = mg_region_create_bump(cap);
 
   b->count  = 0;
   b->capacity = 128;
 
-  b->insns = mg_region_alloc(backend_region,
-                 sizeof(struct bpf_insn) * b->capacity);
-  if (!b->insns) {
+  b->insns = mg_region_alloc(
+    backend_region,
+    sizeof(struct bpf_insn) * b->capacity
+  );
+  if (!b->insns)
     while (1) { }
-  }
 }
 
-void bpf_builder_free(struct bpf_builder *b)
-{
+void bpf_builder_free(struct bpf_builder *b) {
   b->insns  = NULL;
   b->count  = 0;
   b->capacity = 0;
@@ -33,24 +35,24 @@ void bpf_builder_free(struct bpf_builder *b)
   mg_region_destroy(pack_region);
 }
 
-void bpf_builder_reset(struct bpf_builder *b)
-{
+void bpf_builder_reset(struct bpf_builder *b) {
   b->count = 0;
 }
 
-static void bpf_builder_grow(struct bpf_builder *b)
-{
+static void bpf_builder_grow(struct bpf_builder *b) {
   int new_cap = b->capacity * 2;
 
-  struct bpf_insn *new_insns =
-      mg_region_alloc(backend_region,
-              sizeof(struct bpf_insn) * new_cap);
-  if (!new_insns) {
+  struct bpf_insn *new_insns = mg_region_alloc(
+    backend_region,
+    sizeof(struct bpf_insn) * new_cap
+  );
+  if (!new_insns)
     while (1) { }
-  }
 
-  memcpy(new_insns, b->insns,
-       (size_t)b->count * sizeof(struct bpf_insn));
+  memcpy(
+    new_insns, b->insns,
+    (size_t)b->count * sizeof(struct bpf_insn)
+  );
 
   b->insns  = new_insns;
   b->capacity = new_cap;
@@ -65,21 +67,18 @@ int bpf_builder_emit(struct bpf_builder *b, struct bpf_insn insn)
   return b->count++;
 }
 
-struct bpf_insn *bpf_builder_data(struct bpf_builder *b)
-{
+struct bpf_insn *bpf_builder_data(struct bpf_builder *b) {
   return b->insns;
 }
 
-int bpf_builder_count(struct bpf_builder *b)
-{
+int bpf_builder_count(struct bpf_builder *b) {
   return b->count;
 }
 
-uint8_t *ccbpf_pack_memory(struct bpf_insn *insns, 
-               size_t cap,
-               size_t insn_count,
-               size_t *out_len)
-{
+uint8_t *ccbpf_pack_memory(
+  struct bpf_insn *insns, size_t cap,
+  size_t insn_count, size_t *out_len
+) {
   pack_region = mg_region_create_bump(cap);
   struct CCBPF_Header hdr = (struct CCBPF_Header){0};
 
@@ -99,11 +98,9 @@ uint8_t *ccbpf_pack_memory(struct bpf_insn *insns,
 
   hdr.data_offset = hdr.code_offset + hdr.code_size;
   hdr.data_size   = str_size;
-  hdr.entry     = 0;
+  hdr.entry       = 0;
 
-  size_t total_len = sizeof(struct CCBPF_Header)
-             + hdr.code_size
-             + hdr.data_size;
+  size_t total_len = sizeof(struct CCBPF_Header) + hdr.code_size + hdr.data_size;
 
   uint8_t *buf = mg_region_alloc(pack_region, total_len);
   if (!buf)

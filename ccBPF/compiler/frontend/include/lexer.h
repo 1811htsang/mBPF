@@ -6,8 +6,7 @@
 
 extern mg_region_handle frontend_region;
 extern mg_region_handle longterm_region;
-extern mg_region_handle ir_region;
-extern mg_region_handle string_region;
+
 
 enum tag {
   AND = 256,   // &&
