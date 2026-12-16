@@ -1,35 +1,48 @@
 #include <stdint.h>
 #include <string.h>
+
 #include "ccbpf.h"
+
 #include "cbpf.h"
+
 #include "bpf_format.h"
+
 #include "heap.h"
 #include "hashmap.h"
 
+/** ANCHOR - Structure representing a node in the hook linked list.
+ * @param prog - Pointer to the ccBPF program associated with this hook node.
+ * @param next - Pointer to the next hook node in the linked list.
+ */
 struct hook_node {
   struct ccbpf_program *prog;
   struct hook_node *next;
 };
 
+/** ANCHOR - Structure representing a hook entry in the ccBPF system.
+ * @param name - The name of the hook.
+ * @param head - Pointer to the head of the linked list of hook nodes associated with this hook entry.
+ */
 struct hook_entry {
   const char *name;
   struct hook_node *head;
 };
 
+//ANCHOR - Global hashmaps for managing hooks and native functions in the ccBPF system.
 struct hashmap hook_table;
 
+//ANCHOR - Global hashmap for managing native functions in the ccBPF system.
 struct hashmap native_table;
 
-static char *heap_strdup(const char *s)
-{
+
+static char *heap_strdup(const char *s) {
   size_t n = strlen(s) + 1;
   char *p = heap_malloc(n);
   memcpy(p, s, n);
   return p;
 }
 
-void hook_register(const char *name)
-{
+void hook_register(const char *name) {
   struct hook_entry *e = heap_malloc(sizeof(*e));
   e->name = heap_strdup(name);
   e->head = NULL;
@@ -37,13 +50,11 @@ void hook_register(const char *name)
   hashmap_put(&hook_table, (void*)e->name, e);
 }
 
-static struct hook_entry *find_hook(const char *name)
-{
+static struct hook_entry *find_hook(const char *name) {
   return hashmap_get(&hook_table, (void*)name);
 }
 
-int hook_attach(const char *hook_name, uint8_t *image, size_t len)
-{
+int hook_attach(const char *hook_name, uint8_t *image, size_t len) {
   struct hook_entry *h = find_hook(hook_name);
   if (!h)
     return -1;
@@ -66,8 +77,7 @@ int hook_attach(const char *hook_name, uint8_t *image, size_t len)
   return 0;
 }
 
-int hook_detach(const char *hook_name)
-{
+int hook_detach(const char *hook_name) {
   struct hook_entry *h = find_hook(hook_name);
   if (!h)
     return -1;
@@ -85,8 +95,7 @@ int hook_detach(const char *hook_name)
   return 0;
 }
 
-uint32_t hook_run(const char *hook_name, uint8_t *frame, size_t frame_size)
-{
+uint32_t hook_run(const char *hook_name, uint8_t *frame, size_t frame_size) {
   struct hook_entry *h = find_hook(hook_name);
   if (!h)
     return 0;
@@ -102,8 +111,7 @@ uint32_t hook_run(const char *hook_name, uint8_t *frame, size_t frame_size)
 }
 
 
-void native_register(int func_id, int argc, native_fn_t fn)
-{
+void native_register(int func_id, int argc, native_fn_t fn) {
   struct native_entry *e = heap_malloc(sizeof(*e));
   e->func_id = func_id;
   e->argc  = argc;
@@ -112,8 +120,7 @@ void native_register(int func_id, int argc, native_fn_t fn)
   hashmap_put(&native_table, (void*)(uintptr_t)func_id, e);
 }
 
-struct ccbpf_program *ccbpf_load_from_memory(const uint8_t *image, size_t len)
-{
+struct ccbpf_program *ccbpf_load_from_memory(const uint8_t *image, size_t len) {
   if (!image || len < sizeof(struct CCBPF_Header))
     return NULL;
 
@@ -198,8 +205,7 @@ struct ccbpf_program *ccbpf_load_from_memory(const uint8_t *image, size_t len)
   return prog;
 }
 
-void ccbpf_unload(struct ccbpf_program *prog)
-{
+void ccbpf_unload(struct ccbpf_program *prog) {
   if (!prog)
     return;
 
@@ -220,10 +226,10 @@ void ccbpf_unload(struct ccbpf_program *prog)
   heap_free(prog);
 }
 
-uint32_t ccbpf_run_frame(struct ccbpf_program *prog,
-             void *frame,
-             size_t frame_size)
-{
+uint32_t ccbpf_run_frame(
+  struct ccbpf_program *prog,
+  void *frame, size_t frame_size
+) {
   struct ccbpf_ctx ctx;
   memset(&ctx, 0, sizeof(ctx));
 
@@ -246,8 +252,7 @@ uint32_t ccbpf_run_frame(struct ccbpf_program *prog,
   }
 }
 
-void ccbpf_system_init(void)
-{
+void ccbpf_system_init(void) {
   hashmap_init(&hook_table, 32, HASHMAP_KEY_STRING);
   hashmap_init(&native_table, 32, HASHMAP_KEY_INT);
 }

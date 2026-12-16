@@ -1,20 +1,22 @@
-#include "ir.h"
-#include "lexer.h"
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
 
+#include "ir.h"
+
+#include "lexer.h"
+
+#include "region.h"
+
 struct IR *ir_head = NULL;
 struct IR *ir_tail = NULL;
 
-void ir_init(void)
-{
+void ir_init(void) {
   ir_head = NULL;
   ir_tail = NULL;
 }
 
-void ir_mes_get(struct ir_mes *im)
-{
+void ir_mes_get(struct ir_mes *im) {
   int label_count = 0;
   for (struct IR *x = ir_head; x; x = x->next)
     if (x->label > label_count)
@@ -24,8 +26,7 @@ void ir_mes_get(struct ir_mes *im)
   im->label_count = label_count;
 }
 
-void ir_emit(struct IR ir)
-{
+void ir_emit(struct IR ir) {
   struct IR *slot = mg_region_alloc(ir_region, sizeof(struct IR));
   if (!slot) {
     fprintf(stderr, "IR alloc failed\n");
@@ -94,8 +95,10 @@ void ir_emit(struct IR ir)
         case IR_EQ: op_str = "=="; break;
         case IR_NE: op_str = "!="; break;
       }
-      printf("[IR] IFFALSE !(t%d %s t%d) goto L%d\n",
-           ir.src1, op_str, ir.src2, ir.label);
+      printf(
+        "[IR] IFFALSE !(t%d %s t%d) goto L%d\n",
+        ir.src1, op_str, ir.src2, ir.label
+      );
       break;
     }
 
