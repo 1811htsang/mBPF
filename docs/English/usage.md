@@ -60,15 +60,15 @@ ccbpf VM is based on classic BPF, so all arithmetic and comparisons use **unsign
 - All arithmetic is unsigned
 - Casts like `(int)`, `(short)`, `(char)` do **not** change signedness
 
-| Type       | Width | Semantics |
+| Type | Width | Semantics |
 | ---------------- | ----- | --------- |
-| `int`      | 4   | unsigned  |
-| `bool`       | 1   | unsigned  |
-| `char`       | 1   | unsigned  |
-| `short`      | 2   | unsigned  |
-| `unsigned int`   | 4   | unsigned  |
-| `unsigned short` | 2   | unsigned  |
-| `unsigned char`  | 1   | unsigned  |
+| `int` | 4 | unsigned |
+| `bool` | 1 | unsigned |
+| `char` | 1 | unsigned |
+| `short` | 2 | unsigned |
+| `unsigned int` | 4 | unsigned |
+| `unsigned short` | 2 | unsigned |
+| `unsigned char` | 1 | unsigned |
 
 ### Pointer Types
 
@@ -456,15 +456,15 @@ int hook(void *ctx)
 
 ## Default Native Functions in the Demo
 
-| Name     | func_id | Args | Description          |
+| Name | func_id | Args | Description |
 | ---------- | ------- | ---- | ------------------------------ |
-| ntohl    | 1     | 1  | Network → host (32‑bit)    |
-| ntohs    | 2     | 1  | Network → host (16‑bit)    |
-| print    | 3     | 1  | Print integer          |
-| print_str  | 4     | 1  | Print string (via string pool) |
-| map_lookup | 5     | 2  | Lookup map           |
-| map_update | 6     | 3  | Update map           |
-| now_ms   | 7     | 0  | Current time in ms       |
+| ntohl | 1 | 1 | Network → host (32‑bit) |
+| ntohs | 2 | 1 | Network → host (16‑bit) |
+| print | 3 | 1 | Print integer |
+| print_str | 4 | 1 | Print string (via string pool) |
+| map_lookup | 5 | 2 | Lookup map |
+| map_update | 6 | 3 | Update map |
+| now_ms | 7 | 0 | Current time in ms |
 
 These are only defaults—users may extend freely.
 
@@ -495,20 +495,20 @@ false
 
 The following constructs are **explicitly unsupported** because they are not implemented in `parser.c`:
 
-| Unsupported       | Reason           |
+| Unsupported | Reason |
 | ----------------------- | ------------------------ |
-| for / while / do    | No loop support      |
-| Multiple functions    | Only `hook()` is allowed |
-| switch          | `if` is sufficient     |
-| typedef         | Unnecessary        |
-| Global variables    | Use maps instead     |
-| Pointer arithmetic    | Unsafe           |
-| Dereference `*p`    | Unsafe           |
-| `&expr` (except ctx)  | Unsafe           |
-| Struct assignment     | Unnecessary        |
-| Nested structs      | Unnecessary        |
-| Multidimensional arrays | Unnecessary        |
-| Floating point      | Unnecessary        |
+| for / while / do | No loop support |
+| Multiple functions | Only `hook()` is allowed |
+| switch | `if` is sufficient |
+| typedef | Unnecessary |
+| Global variables | Use maps instead |
+| Pointer arithmetic | Unsafe |
+| Dereference `*p` | Unsafe |
+| `&expr` (except ctx) | Unsafe |
+| Struct assignment | Unnecessary |
+| Nested structs | Unnecessary |
+| Multidimensional arrays | Unnecessary |
+| Floating point | Unnecessary |
 
 ## Example Program
 
@@ -892,15 +892,15 @@ struct ccbpf_program {
 
 ## API Overview
 
-| API            | Description               |
+| API | Description |
 | -------------------------- | --------------------------------------- |
-| `ccbpf_load_from_memory()` | Load a `.ccbpf` program from memory   |
-| `ccbpf_load()`       | Load a `.ccbpf` program from filesystem |
-| `ccbpf_unload()`       | Unload a program and free resources   |
-| `ccbpf_run_frame()`    | Execute a program with a frame/ctx    |
-| `hook_attach()`      | Attach a program to a hook        |
-| `hook_detach()`      | Detach all programs from a hook     |
-| `hook_run()`         | Execute all programs attached to a hook |
+| `ccbpf_load_from_memory()` | Load a `.ccbpf` program from memory |
+| `ccbpf_load()` | Load a `.ccbpf` program from filesystem |
+| `ccbpf_unload()` | Unload a program and free resources |
+| `ccbpf_run_frame()` | Execute a program with a frame/ctx |
+| `hook_attach()` | Attach a program to a hook |
+| `hook_detach()` | Detach all programs from a hook |
+| `hook_run()` | Execute all programs attached to a hook |
 
 Below is a detailed explanation of each API.
 
@@ -914,10 +914,10 @@ Description: Loads a `.ccbpf` program from an in‑memory image. The instruction
 
 Parameters:
 
-| Name  | Type        | Description     |
+| Name | Type | Description |
 | ------- | ----------------- | ------------------- |
-| `image` | `const uint8_t *` | The `.ccbpf` image  |
-| `len`   | `size_t`      | Length of the image |
+| `image` | `const uint8_t *` | The `.ccbpf` image |
+| `len` | `size_t` | Length of the image |
 
 Return Value
 
@@ -946,9 +946,9 @@ Description: Frees the program's instructions, its string pool, and the program 
 
 Parameters:
 
-| Name | Type           | Description     |
+| Name | Type | Description |
 | ---- | ------------------------ | ----------------- |
-| `p`  | `struct ccbpf_program *` | Program to unload |
+| `p` | `struct ccbpf_program *` | Program to unload |
 
 Return Value
 
@@ -976,11 +976,11 @@ Description: Runs the program's entry point with `frame` as its context until th
 
 Parameters:
 
-| Name     | Type           | Description      |
+| Name | Type | Description |
 | ------------ | ------------------------ | ---------------------- |
-| `prog`     | `struct ccbpf_program *` | Loaded program     |
-| `frame`    | `void *`         | Context data       |
-| `frame_size` | `size_t`         | Size context in bytes  |
+| `prog` | `struct ccbpf_program *` | Loaded program |
+| `frame` | `void *` | Context data |
+| `frame_size` | `size_t` | Size context in bytes |
 
 Return Value
 
@@ -1007,11 +1007,11 @@ Description: Loads a `.ccbpf` image and attaches the resulting program to a hook
 
 Parameters:
 
-| Name    | Type       | Description      |
+| Name | Type | Description |
 | ----------- | -------------- | ---------------------- |
 | `hook_name` | `const char *` | Name of a registered hook |
-| `image`   | `uint8_t *`  | `.ccbpf` program image |
-| `len`     | `size_t`     | Length of the image  |
+| `image` | `uint8_t *` | `.ccbpf` program image |
+| `len` | `size_t` | Length of the image |
 
 Return Value
 
@@ -1033,9 +1033,9 @@ Description: Detaches and unloads **all** programs attached to a hook.
 
 Parameters:
 
-| Name    | Type       | Description      |
+| Name | Type | Description |
 | ----------- | -------------- | -------------------- |
-| `hook_name` | `const char *` | Name of the hook   |
+| `hook_name` | `const char *` | Name of the hook |
 
 Return Value
 
@@ -1056,11 +1056,11 @@ Execution Order:
 
 Parameters:
 
-| Name     | Type       | Description      |
+| Name | Type | Description |
 | ------------ | -------------- | ---------------------- |
-| `hook_name`  | `const char *` | Name of the hook     |
-| `frame`    | `uint8_t *`  | Context/frame data   |
-| `frame_size` | `size_t`     | Size context in bytes  |
+| `hook_name` | `const char *` | Name of the hook |
+| `frame` | `uint8_t *` | Context/frame data |
+| `frame_size` | `size_t` | Size context in bytes |
 
 Return Value
 
@@ -1077,9 +1077,9 @@ Description: Declared in `ccbpf.h`, but this source tree has no definition for i
 
 Parameters:
 
-| Name   | Type       | Description           |
+| Name | Type | Description |
 | ------ | -------------- | ----------------------------- |
-| `path` | `const char *` | Path to the `.ccbpf` file   |
+| `path` | `const char *` | Path to the `.ccbpf` file |
 
 Return Value
 
